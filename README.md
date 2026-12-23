@@ -6,7 +6,7 @@ Open it and see what is late, what is today and what is coming. That is the whol
 
 ![The agenda beside a note whose dates read as chips](docs/hero.png)
 
-![Adding a task in plain words, completing, a repeat, moving a day, undo](docs/demo.gif)
+![Adding a task in plain words, moving everything overdue to today and undoing it, completing a task, choosing another day](docs/demo.gif)
 
 ## Why
 
