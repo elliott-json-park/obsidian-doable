@@ -49,6 +49,22 @@ export function splice(text: string, near: number, had: string[], make: (found: 
 }
 
 /**
+ * Several one-for-one replacements in one text. A block that cannot be found
+ * for certain is skipped; the others still go in.
+ */
+export function spliceAll(text: string, jobs: Array<{ near: number; had: string[]; make: (found: string[]) => string[] }>): { text: string; made: Spliced[] } {
+  const made: Spliced[] = [];
+  let now = text;
+  for (const j of jobs) {
+    const r = splice(now, j.near, j.had, j.make);
+    if (!r) continue;
+    now = r.text;
+    made.push(r);
+  }
+  return { text: now, made };
+}
+
+/**
  * Where a new task goes: after the last line of the section under `heading`,
  * or at the end of the note, before trailing blank lines. Headings and ends
  * inside fenced code do not count. -1 when the heading is missing.

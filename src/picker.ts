@@ -4,7 +4,7 @@
  * "when", wherever a date is shown.
  */
 
-import { setIcon } from 'obsidian';
+import { Platform, setIcon } from 'obsidian';
 import { addDays, addMonths, Day, daysInMonth, fromParts, nextWeekday, parts, startOfWeek, today, weekday } from './dates';
 import { locale, t } from './i18n';
 import { parseQuickAdd } from './nlp';
@@ -134,7 +134,8 @@ export class DatePicker {
       if (current && !known) select.createEl('option', { text: repeatLabel(current), value: current }).selected = true;
       select.addEventListener('change', () => this.pick({ repeat: select.value || null }));
     }
-    window.setTimeout(() => input.focus(), 0);
+    /* On a phone, focusing would raise the keyboard over the choices. */
+    if (!Platform.isMobile) window.setTimeout(() => input.focus(), 0);
   }
 
   private showMonth(day: Day): void {

@@ -9,7 +9,7 @@ import { t } from './i18n';
 import { DatePicker } from './picker';
 import { RowHost, rowMenu } from './rows';
 import { DEFAULTS, DoableSettingTab, Settings } from './settings';
-import { editLine, FieldSpan, parseTask, Priority, whenField, whenOf } from './task';
+import { editLine, FieldSpan, nextPriority, parseTask, whenField, whenOf } from './task';
 import { AgendaView, VIEW_TYPE } from './view';
 import { askWhenPicked, maybeAskForStar, starChanged, starOnLoad } from './star';
 import { dayLabel, repeatLabel, weekStartIndex } from './words';
@@ -208,6 +208,20 @@ export default class DoablePlugin extends Plugin {
     if (undo) this.toast(day ? t('toast.moved', { date: dayLabel(day) }) : t('when.none'), () => { void this.actions.undo(undo); });
   }
 
+  /** Brings every late task to today, taken back with one Undo. */
+  async moveAllToToday(items: Item[]): Promise<void> {
+    const { moved, missed, undo } = await this.drawnOnce(this.actions.moveDue(items, today()));
+    if (missed) new Notice(t('overdue.missed', { n: missed }));
+    if (moved) this.toast(t('overdue.moved', { n: moved }), () => { void this.drawnOnce(this.actions.undoAll(undo)); }, 10_000);
+  }
+
+  /** Runs a change to many notes with one redraw at the end, not one per note. */
+  private async drawnOnce<T>(work: Promise<T>): Promise<T> {
+    const view = this.agenda();
+    view?.hold(60_000);
+    try { return await work; } finally { view?.release(); }
+  }
+
   pickDate(item: Item, anchor: HTMLElement | MouseEvent): void {
     const field = whenField(item);
     DatePicker.show(anchor instanceof HTMLElement ? anchor : { x: anchor.clientX, y: anchor.clientY }, {
@@ -264,10 +278,7 @@ export default class DoablePlugin extends Plugin {
   /** A chip in the editor was clicked. */
   editChip(view: EditorView, lineNo: number, line: string, span: FieldSpan, el: HTMLElement): void {
     if (span.kind === 'priority') {
-      const current = priorityOfValue(span.value);
-      const order: Priority[] = [4, 3, 2, 1, 0, 5];
-      const next = order[(order.indexOf(current) + 1) % order.length];
-      if (!rewriteLine(view, lineNo, line, { priority: next })) new Notice(t('error.changed'));
+      if (!rewriteLine(view, lineNo, line, { priority: nextPriority(priorityOfValue(span.value)) })) new Notice(t('error.changed'));
       return;
     }
     const task = parseTask(line);
@@ -313,7 +324,7 @@ export default class DoablePlugin extends Plugin {
   /* --------------------------------------------------------------- toast */
 
   /** One quiet message at the bottom, with Undo when there is something to undo. */
-  toast(message: string, undo?: () => void): void {
+  toast(message: string, undo?: () => void, ms = 5000): void {
     this.toastEl?.remove();
     if (this.toastTimer !== null) window.clearTimeout(this.toastTimer);
     const el = document.body.createDiv({ cls: 'dbl-toast' });
@@ -328,6 +339,6 @@ export default class DoablePlugin extends Plugin {
     this.toastTimer = window.setTimeout(() => {
       el.removeClass('is-on');
       window.setTimeout(() => el.remove(), 260);
-    }, 5000);
+    }, ms);
   }
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0
+
+Less to look at, less to decide.
+
+- **Move to today.** A button beside Overdue brings every late task to today at once. One Undo puts them all back.
+- **A quieter list.** The line of counts under the date is gone, since each section already shows its own. Tasks in the note where new ones go no longer repeat that note's name, so most of them fit on one line. On a fresh install, Later starts folded.
+- **Fewer choices.** The priority menu offers High, Medium, None and Low; Highest and Lowest are still read, kept and shown on tasks that have them. Clicking a priority chip now only steps down to none.
+- **Fewer settings.** Seven instead of eleven. Completion date, creation date, where the next repeat goes and the number of days listed one by one are shown only if yours differ from the defaults. Nothing you have set changes.
+- On tablets, the circles are round again and the date picker shows the whole week. The app's own button padding was stretching both.
+- On phones and tablets, tasks with no date show their date button, the circles are easier to tap, and the date picker no longer opens the keyboard over itself.
+- A finished task's past due date is no longer shown in red.
+- Escape closes the filter.
+
 ## 1.1.2
 
 - A redesigned star request. The window that asks for a GitHub star now has a glowing star, one clear button and a quieter "Maybe later", in your theme's own accent color. People who saw the first, plainer window see the new one once more after this update; anyone who presses the star button is never asked again. See "One-time message" in the README.

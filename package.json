@@ -1,7 +1,7 @@
 {
   "name": "doable",
-  "version": "1.1.2",
-  "description": "A calm agenda for the tasks already in your notes. Add tasks in plain words, see dates as readable chips, and keep the Tasks plugin format.",
+  "version": "1.2.0",
+  "description": "One simple to-do list for the tasks already in your notes: overdue, today, upcoming. No queries, no boards, no setup. Reads and writes the Tasks format, repeats included.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",

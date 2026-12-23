@@ -32,22 +32,14 @@
   gap: 8px;
 }
 
-.dbl-titles { flex: 1 1 auto; min-width: 0; }
-
 .dbl-title {
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 1.35em;
   font-weight: 650;
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
-
-.dbl-sub {
-  margin-top: 2px;
-  font-size: var(--dbl-fs-small);
-  color: var(--text-muted);
-}
-
-.dbl-sub.is-late { color: var(--text-normal); }
 
 .dbl-icon { flex: none; }
 .dbl-icon.is-active { color: var(--text-accent); }
@@ -150,6 +142,23 @@
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
 }
+
+/* Overdue: bring everything late to today */
+.dbl-view .dbl-head-action {
+  height: 22px;
+  margin-left: auto;
+  padding: 0 7px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: var(--dbl-fs-smaller);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.dbl-view .dbl-head-action:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
 
 .dbl-caret { display: flex; color: var(--text-faint); transition: transform 160ms ease; transform: rotate(90deg); }
 .dbl-caret svg { width: 14px; height: 14px; }
@@ -318,7 +327,8 @@
 .dbl-row:focus-within .dbl-when { opacity: 1; }
 
 .is-mobile .dbl-when.is-quiet { opacity: 1; }
-.is-mobile .dbl-when.is-empty { display: none; }
+/* No hover on a phone: a task with no date still needs its way to one. */
+.is-mobile .dbl-when.is-empty { opacity: 0.5; }
 
 .dbl-view .dbl-more {
   display: block;
@@ -573,6 +583,19 @@
   box-shadow: none;
   cursor: pointer;
 }
+
+/* The app pads every button on tablets, which would stretch these. */
+.is-mobile .dbl-view .dbl-check,
+.is-mobile .dbl-block .dbl-check,
+.is-mobile .dbl-picker .dbl-picker-day { padding: 0; }
+.is-mobile .dbl-view .dbl-when,
+.is-mobile .dbl-block .dbl-when,
+.is-mobile .dbl-view .dbl-head-action { padding: 0 7px; }
+.is-mobile .dbl-picker .dbl-picker-choice { padding: 0 8px; }
+.is-mobile .dbl-toast .dbl-toast-undo { padding: 0 10px; }
+
+/* A finger needs more than the circle; around it, a tap would open the note. */
+.is-mobile .dbl-check::after { content: ""; position: absolute; inset: -8px; }
 
 .is-phone .dbl-toast { bottom: 96px; }
 .is-phone .dbl-view { padding-bottom: 96px; }

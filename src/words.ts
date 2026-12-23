@@ -31,7 +31,7 @@ export function dayHeading(day: Day, now: Day = today()): string {
 }
 
 export function longToday(): string {
-  return new Date().toLocaleDateString(locale(), { weekday: 'long', month: 'long', day: 'numeric' });
+  return new Date().toLocaleDateString(locale(), { weekday: 'long', month: 'short', day: 'numeric' });
 }
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];

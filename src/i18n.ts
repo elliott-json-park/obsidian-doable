@@ -9,19 +9,16 @@ const en = {
 
   'section.overdue': 'Overdue',
   'section.today': 'Today',
-  'section.upcoming': 'Upcoming',
   'section.later': 'Later',
   'section.anytime': 'No date',
   'section.done': 'Done today',
 
-  'head.today': 'Today',
   'head.clear': 'Nothing due today',
-  'head.count.one': '1 task today',
-  'head.count.many': '{n} tasks today',
-  'head.overdue': '{n} overdue',
+  'overdue.move': 'Move to today',
+  'overdue.moved': 'Moved {n} to today',
+  'overdue.missed': '{n} could not be moved because their lines changed. Try again.',
 
   'add.placeholder': 'Add a task, like "Call Ana tomorrow #home"',
-  'add.hint': 'Enter to add',
   'add.into': 'Adds to {note}',
   'add.done': 'Added to {note}',
   'add.empty': 'Write what needs doing first.',
@@ -43,9 +40,6 @@ const en = {
   'when.nextWeek': 'Next week',
   'when.none': 'No date',
   'when.type': 'Try fri, nov 20, in 3 days',
-  'when.field.due': 'Due',
-  'when.field.scheduled': 'Scheduled',
-  'when.field.start': 'Starts',
 
   'repeat.none': 'Does not repeat',
   'repeat.day': 'Every day',
@@ -53,7 +47,6 @@ const en = {
   'repeat.week': 'Every week',
   'repeat.month': 'Every month',
   'repeat.year': 'Every year',
-  'repeat.title': 'Repeat',
   'repeat.whenDone': 'after done',
   'repeat.every.day': 'Every {n} days',
   'repeat.every.week': 'Every {n} weeks',
@@ -67,7 +60,7 @@ const en = {
   'priority.5': 'Highest',
   'priority.4': 'High',
   'priority.3': 'Medium',
-  'priority.2': 'Normal',
+  'priority.2': 'None',
   'priority.1': 'Low',
   'priority.0': 'Lowest',
 
@@ -138,19 +131,16 @@ const ko: Strings = {
 
   'section.overdue': '지난 일',
   'section.today': '오늘',
-  'section.upcoming': '다가오는 일',
   'section.later': '나중',
   'section.anytime': '날짜 없음',
   'section.done': '오늘 끝낸 일',
 
-  'head.today': '오늘',
   'head.clear': '오늘 할 일이 없습니다',
-  'head.count.one': '오늘 할 일 1개',
-  'head.count.many': '오늘 할 일 {n}개',
-  'head.overdue': '지난 일 {n}개',
+  'overdue.move': '오늘로 옮기기',
+  'overdue.moved': '{n}개를 오늘로 옮겼습니다',
+  'overdue.missed': '{n}개는 그 사이 줄이 바뀌어 옮기지 못했습니다. 다시 해 주세요.',
 
   'add.placeholder': '할 일 추가: "내일 은행 가기 #집"처럼',
-  'add.hint': 'Enter로 추가',
   'add.into': '{note}에 추가합니다',
   'add.done': '{note}에 추가했습니다',
   'add.empty': '할 일을 먼저 적어 주세요.',
@@ -172,9 +162,6 @@ const ko: Strings = {
   'when.nextWeek': '다음 주',
   'when.none': '날짜 없음',
   'when.type': '예: 금요일, 11월 20일, 3일 후',
-  'when.field.due': '마감',
-  'when.field.scheduled': '예정',
-  'when.field.start': '시작',
 
   'repeat.none': '반복 안 함',
   'repeat.day': '매일',
@@ -182,7 +169,6 @@ const ko: Strings = {
   'repeat.week': '매주',
   'repeat.month': '매월',
   'repeat.year': '매년',
-  'repeat.title': '반복',
   'repeat.whenDone': '(완료 기준)',
   'repeat.every.day': '{n}일마다',
   'repeat.every.week': '{n}주마다',
@@ -264,19 +250,16 @@ const zh: Strings = {
 
   'section.overdue': '已逾期',
   'section.today': '今天',
-  'section.upcoming': '即将到来',
   'section.later': '以后',
   'section.anytime': '无日期',
   'section.done': '今天已完成',
 
-  'head.today': '今天',
   'head.clear': '今天没有到期的任务',
-  'head.count.one': '今天 1 个任务',
-  'head.count.many': '今天 {n} 个任务',
-  'head.overdue': '{n} 个已逾期',
+  'overdue.move': '移到今天',
+  'overdue.moved': '已将 {n} 个移到今天',
+  'overdue.missed': '{n} 个任务所在的行已被改动，未能移动。请再试一次。',
 
   'add.placeholder': '添加任务，例如“明天 给 Ana 打电话 #家”',
-  'add.hint': '回车添加',
   'add.into': '添加到 {note}',
   'add.done': '已添加到 {note}',
   'add.empty': '请先写下要做的事。',
@@ -298,9 +281,6 @@ const zh: Strings = {
   'when.nextWeek': '下周',
   'when.none': '无日期',
   'when.type': '例如：周五、11月20日、3天后',
-  'when.field.due': '截止',
-  'when.field.scheduled': '计划',
-  'when.field.start': '开始',
 
   'repeat.none': '不重复',
   'repeat.day': '每天',
@@ -308,7 +288,6 @@ const zh: Strings = {
   'repeat.week': '每周',
   'repeat.month': '每月',
   'repeat.year': '每年',
-  'repeat.title': '重复',
   'repeat.whenDone': '（按完成日）',
   'repeat.every.day': '每 {n} 天',
   'repeat.every.week': '每 {n} 周',
@@ -399,6 +378,6 @@ export function t(key: StringKey, vars: Record<string, string | number> = {}): s
   return s.replace(/\{(\w+)\}/g, (_m, k: string) => (k in vars ? String(vars[k]) : `{${k}}`));
 }
 
-export function plural(base: 'head.count' | 'query.count', n: number): string {
+export function plural(base: 'query.count', n: number): string {
   return n === 1 ? t(`${base}.one` as StringKey) : t(`${base}.many` as StringKey, { n });
 }

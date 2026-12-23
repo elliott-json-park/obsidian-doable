@@ -34,15 +34,30 @@ export const DEFAULTS: Settings = {
   chips: true,
   weekStart: 'auto',
   days: 7,
-  folded: ['anytime', 'done'],
+  folded: ['later', 'anytime', 'done'],
   importedFromTasks: false,
 };
 
 type Key = 'target' | 'inbox' | 'heading' | 'createdDate' | 'filterTag' | 'ignore' | 'doneDate' | 'nextBelow' | 'chips' | 'weekStart' | 'days';
 
+/* Choices the tab no longer offers: their defaults suit nearly everyone, and
+   Tasks users get theirs copied on first run. Whoever has another value, set by
+   hand or taken from Tasks, still sees the control, so nobody is left with a
+   setting they cannot change back. */
+const RETIRED = ['createdDate', 'doneDate', 'nextBelow', 'days'] as const;
+type Retired = typeof RETIRED[number];
+
 export class DoableSettingTab extends PluginSettingTab {
+  /** Retired controls in use. Only grows, so one does not vanish as it is switched. */
+  private inUse = new Set<Retired>();
+
   constructor(app: App, private plugin: DoablePlugin) {
     super(app, plugin);
+  }
+
+  private shows(key: Retired): boolean {
+    if (this.plugin.settings[key] !== DEFAULTS[key]) this.inUse.add(key);
+    return this.inUse.has(key);
   }
 
   /** Declared settings: the app draws the tab from these and finds them in its settings search. */
@@ -54,7 +69,7 @@ export class DoableSettingTab extends PluginSettingTab {
           { name: t('settings.target'), desc: t('settings.targetDesc'), control: { type: 'dropdown', key: 'target', options: { inbox: t('settings.target.inbox'), daily: t('settings.target.daily') }, defaultValue: DEFAULTS.target } },
           { name: t('settings.inbox'), desc: t('settings.inboxDesc'), visible: () => s.target === 'inbox', control: { type: 'text', key: 'inbox', placeholder: 'Inbox.md', defaultValue: DEFAULTS.inbox } },
           { name: t('settings.heading'), desc: t('settings.headingDesc'), control: { type: 'text', key: 'heading', placeholder: 'Tasks' } },
-          { name: t('settings.created'), control: { type: 'toggle', key: 'createdDate', defaultValue: DEFAULTS.createdDate } },
+          { name: t('settings.created'), visible: () => this.shows('createdDate'), control: { type: 'toggle', key: 'createdDate', defaultValue: DEFAULTS.createdDate } },
         ],
       },
       {
@@ -64,16 +79,16 @@ export class DoableSettingTab extends PluginSettingTab {
         ],
       },
       {
-        type: 'group', heading: t('settings.completion'), items: [
-          { name: t('settings.doneDate'), desc: t('settings.doneDateDesc'), control: { type: 'toggle', key: 'doneDate', defaultValue: DEFAULTS.doneDate } },
-          { name: t('settings.nextBelow'), desc: t('settings.nextBelowDesc'), control: { type: 'toggle', key: 'nextBelow', defaultValue: DEFAULTS.nextBelow } },
+        type: 'group', heading: t('settings.completion'), visible: () => this.shows('doneDate') || this.shows('nextBelow'), items: [
+          { name: t('settings.doneDate'), desc: t('settings.doneDateDesc'), visible: () => this.shows('doneDate'), control: { type: 'toggle', key: 'doneDate', defaultValue: DEFAULTS.doneDate } },
+          { name: t('settings.nextBelow'), desc: t('settings.nextBelowDesc'), visible: () => this.shows('nextBelow'), control: { type: 'toggle', key: 'nextBelow', defaultValue: DEFAULTS.nextBelow } },
         ],
       },
       {
         type: 'group', heading: t('settings.look'), items: [
           { name: t('settings.chips'), desc: t('settings.chipsDesc'), control: { type: 'toggle', key: 'chips', defaultValue: DEFAULTS.chips } },
           { name: t('settings.week'), control: { type: 'dropdown', key: 'weekStart', options: { auto: t('settings.week.auto'), mon: t('settings.week.mon'), sun: t('settings.week.sun') }, defaultValue: DEFAULTS.weekStart } },
-          { name: t('settings.days'), desc: t('settings.daysDesc'), control: { type: 'slider', key: 'days', min: 1, max: 14, step: 1, defaultValue: DEFAULTS.days } },
+          { name: t('settings.days'), desc: t('settings.daysDesc'), visible: () => this.shows('days'), control: { type: 'slider', key: 'days', min: 1, max: 14, step: 1, defaultValue: DEFAULTS.days } },
         ],
       },
     ];
@@ -145,8 +160,10 @@ export class DoableSettingTab extends PluginSettingTab {
     }
     new Setting(el).setName(t('settings.heading')).setDesc(t('settings.headingDesc'))
       .addText(x => x.setPlaceholder('Tasks').setValue(s.heading).onChange(set('heading')));
-    new Setting(el).setName(t('settings.created'))
-      .addToggle(x => x.setValue(s.createdDate).onChange(set('createdDate')));
+    if (this.shows('createdDate')) {
+      new Setting(el).setName(t('settings.created'))
+        .addToggle(x => x.setValue(s.createdDate).onChange(set('createdDate')));
+    }
 
     new Setting(el).setName(t('settings.tasks')).setHeading();
     new Setting(el).setName(t('settings.filter')).setDesc(t('settings.filterDesc'))
@@ -154,11 +171,15 @@ export class DoableSettingTab extends PluginSettingTab {
     new Setting(el).setName(t('settings.ignore')).setDesc(t('settings.ignoreDesc'))
       .addTextArea(x => x.setPlaceholder('Templates\nArchive').setValue(s.ignore.join('\n')).onChange(set('ignore')));
 
-    new Setting(el).setName(t('settings.completion')).setHeading();
-    new Setting(el).setName(t('settings.doneDate')).setDesc(t('settings.doneDateDesc'))
-      .addToggle(x => x.setValue(s.doneDate).onChange(set('doneDate')));
-    new Setting(el).setName(t('settings.nextBelow')).setDesc(t('settings.nextBelowDesc'))
-      .addToggle(x => x.setValue(s.nextBelow).onChange(set('nextBelow')));
+    if (this.shows('doneDate') || this.shows('nextBelow')) new Setting(el).setName(t('settings.completion')).setHeading();
+    if (this.shows('doneDate')) {
+      new Setting(el).setName(t('settings.doneDate')).setDesc(t('settings.doneDateDesc'))
+        .addToggle(x => x.setValue(s.doneDate).onChange(set('doneDate')));
+    }
+    if (this.shows('nextBelow')) {
+      new Setting(el).setName(t('settings.nextBelow')).setDesc(t('settings.nextBelowDesc'))
+        .addToggle(x => x.setValue(s.nextBelow).onChange(set('nextBelow')));
+    }
 
     new Setting(el).setName(t('settings.look')).setHeading();
     new Setting(el).setName(t('settings.chips')).setDesc(t('settings.chipsDesc'))
@@ -170,7 +191,9 @@ export class DoableSettingTab extends PluginSettingTab {
         .addOption('sun', t('settings.week.sun'))
         .setValue(s.weekStart)
         .onChange(set('weekStart')));
-    new Setting(el).setName(t('settings.days')).setDesc(t('settings.daysDesc'))
-      .addSlider(x => x.setLimits(1, 14, 1).setValue(s.days).onChange(set('days')));
+    if (this.shows('days')) {
+      new Setting(el).setName(t('settings.days')).setDesc(t('settings.daysDesc'))
+        .addSlider(x => x.setLimits(1, 14, 1).setValue(s.days).onChange(set('days')));
+    }
   }
 }

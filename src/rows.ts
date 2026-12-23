@@ -9,7 +9,7 @@ import { diffDays, today } from './dates';
 import type { Item } from './index';
 import { t } from './i18n';
 import { allMatches } from './re';
-import { whenOf } from './task';
+import { offeredPriorities, whenOf } from './task';
 import { dayLabel, repeatLabel } from './words';
 
 export interface RowHost {
@@ -80,14 +80,14 @@ export function renderRow(parent: HTMLElement, item: Item, host: RowHost, o: Row
   const text = body.createDiv({ cls: 'dbl-text' });
   renderText(text, item.description || ' ', host.app, item.path);
 
-  const meta: Array<{ icon: string; text: string; cls?: string }> = [];
-  if (o.showNote) meta.push({ icon: 'file-text', text: noteName(item.path) });
+  const meta: Array<{ icon?: string; text: string }> = [];
+  if (o.showNote) meta.push({ text: noteName(item.path) });
   if (item.recurrence) meta.push({ icon: 'repeat', text: repeatLabel(item.recurrence) });
   if (meta.length) {
     const m = body.createDiv({ cls: 'dbl-meta' });
     for (const x of meta) {
-      const s = m.createSpan({ cls: `dbl-meta-item ${x.cls ?? ''}` });
-      setIcon(s.createSpan({ cls: 'dbl-meta-icon' }), x.icon);
+      const s = m.createSpan({ cls: 'dbl-meta-item' });
+      if (x.icon) setIcon(s.createSpan({ cls: 'dbl-meta-icon' }), x.icon);
       s.createSpan({ text: x.text });
     }
   }
@@ -126,7 +126,7 @@ export function rowMenu(item: Item, e: MouseEvent, h: {
   menu.addItem(i => i.setTitle(finished ? t('menu.reopen') : t('menu.complete')).setIcon(finished ? 'rotate-ccw' : 'check').onClick(h.toggle));
   menu.addItem(i => i.setTitle(t('menu.date')).setIcon('calendar').onClick(h.date));
   menu.addSeparator();
-  for (const p of [5, 4, 3, 2, 1, 0] as const) {
+  for (const p of offeredPriorities(item.priority)) {
     menu.addItem(i => i.setTitle(t(`priority.${p}` as 'priority.5')).setIcon(p === 2 ? 'minus' : p > 2 ? 'arrow-up' : 'arrow-down')
       .setChecked(item.priority === p).onClick(() => h.priority(p)));
   }

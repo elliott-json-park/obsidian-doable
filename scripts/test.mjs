@@ -333,6 +333,33 @@ test('ordinary words are not read as dates or repeats', () => {
   assert.equal(p('Pay by 11/30').due, '2026-11-30');
 });
 
+test('many tasks move in one write, twins included, and all come back', () => {
+  const note = '- [ ] a 📅 2026-10-01\r\ntext\r\n- [ ] a 📅 2026-10-01\r\n- [ ] b 📅 2026-10-02 🔁 every week\r\n';
+  const lines = note.split('\r\n');
+  const job = n => ({ near: n, had: [lines[n]], make: f => [T.editLine(f[0], { due: '2026-11-02' })] });
+  const r = S.spliceAll(note, [job(0), job(2), job(3)]);
+  assert.equal(r.text, '- [ ] a 📅 2026-11-02\r\ntext\r\n- [ ] a 📅 2026-11-02\r\n- [ ] b 🔁 every week 📅 2026-11-02\r\n');
+  assert.equal(S.spliceAll(r.text, r.made.map(m => ({ near: m.at, had: m.wrote, make: () => m.had }))).text, note);
+});
+
+test('a line that changed is skipped and the rest still move', () => {
+  const r = S.spliceAll('x\nb', [{ near: 0, had: ['a'], make: () => ['A'] }, { near: 1, had: ['b'], make: () => ['B'] }]);
+  assert.equal(r.text, 'x\nB');
+  assert.equal(r.made.length, 1);
+});
+
+/* ------------------------------------------------------------- priorities */
+
+test('menus offer three priorities, and an extreme only to a task that has it', () => {
+  assert.deepEqual(T.offeredPriorities(2), [4, 3, 2, 1]);
+  assert.deepEqual(T.offeredPriorities(5), [5, 4, 3, 2, 1]);
+  assert.deepEqual(T.offeredPriorities(0), [4, 3, 2, 1, 0]);
+});
+
+test('clicking a priority chip only ever steps down to none', () => {
+  for (const [from, to] of [[5, 4], [4, 3], [3, 1], [1, 2], [0, 2]]) assert.equal(T.nextPriority(from), to);
+});
+
 /* ----------------------------------------------------------------- styles */
 
 test('agenda and query blocks follow the font size setting (#1)', () => {
@@ -340,12 +367,20 @@ test('agenda and query blocks follow the font size setting (#1)', () => {
   assert.match(css, /--dbl-fs:\s*calc\(var\(--font-text-size, 16px\) - 1px\)/);
   // Everything drawn inside the agenda or a query block uses the --dbl-fs sizes,
   // not the fixed interface sizes that ignore Settings → Appearance → Font size.
-  for (const sel of ['.dbl-sub', '.dbl-view .dbl-add-input', '.dbl-preview', '.dbl-section-head', '.dbl-section-empty', '.dbl-text',
+  for (const sel of ['.dbl-view .dbl-head-action', '.dbl-view .dbl-add-input', '.dbl-preview', '.dbl-section-head', '.dbl-section-empty', '.dbl-text',
     '.dbl-meta', '.dbl-when', '.dbl-view .dbl-more', '.dbl-empty-body', '.dbl-block-group', '.dbl-block-none', '.dbl-block-foot']) {
     const i = css.indexOf('\n' + sel + ' {');
     assert.ok(i >= 0, sel);
     const rule = css.slice(i, css.indexOf('}', i));
     assert.match(rule, /font-size: var\(--dbl-fs(-small|-smaller)?\)/, sel);
+  }
+});
+
+test('small buttons keep their own padding on tablets, where the app pads every button', () => {
+  const css = readFileSync('styles.css', 'utf8');
+  /* The app's rule is .is-tablet button:not(.clickable-icon); three classes beat it. */
+  for (const sel of ['.is-mobile .dbl-view .dbl-check', '.is-mobile .dbl-block .dbl-check', '.is-mobile .dbl-picker .dbl-picker-day', '.is-mobile .dbl-view .dbl-when', '.is-mobile .dbl-view .dbl-head-action', '.is-mobile .dbl-picker .dbl-picker-choice']) {
+    assert.match(css, new RegExp(sel.replace(/\./g, '\\.') + '(,[^{}]*)? \\{ padding: 0'), sel);
   }
 });
 
