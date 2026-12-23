@@ -44,8 +44,7 @@ type Key = 'target' | 'inbox' | 'heading' | 'createdDate' | 'filterTag' | 'ignor
    Tasks users get theirs copied on first run. Whoever has another value, set by
    hand or taken from Tasks, still sees the control, so nobody is left with a
    setting they cannot change back. */
-const RETIRED = ['createdDate', 'doneDate', 'nextBelow', 'days'] as const;
-type Retired = typeof RETIRED[number];
+type Retired = 'createdDate' | 'doneDate' | 'nextBelow' | 'days';
 
 export class DoableSettingTab extends PluginSettingTab {
   /** Retired controls in use. Only grows, so one does not vanish as it is switched. */
