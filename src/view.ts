@@ -7,7 +7,7 @@
 import { ItemView, Platform, setIcon, WorkspaceLeaf } from 'obsidian';
 import { addDays, Day, today } from './dates';
 import type { Item } from './index';
-import { plural, t } from './i18n';
+import { t } from './i18n';
 import type DoablePlugin from './main';
 import { parseQuickAdd, Parsed } from './nlp';
 import { noteName, renderRow } from './rows';
@@ -40,7 +40,6 @@ const ORDER = (a: Item, b: Item) =>
 
 export class AgendaView extends ItemView {
   private head!: HTMLElement;
-  private sub!: HTMLElement;
   private input!: HTMLInputElement;
   private preview!: HTMLElement;
   private searchEl!: HTMLInputElement;
@@ -69,9 +68,7 @@ export class AgendaView extends ItemView {
     this.plugin.askForStar();
 
     const top = root.createDiv({ cls: 'dbl-top' });
-    const titles = top.createDiv({ cls: 'dbl-titles' });
-    this.head = titles.createDiv({ cls: 'dbl-title' });
-    this.sub = titles.createDiv({ cls: 'dbl-sub' });
+    this.head = top.createDiv({ cls: 'dbl-title' });
     const find = top.createEl('button', { cls: 'dbl-icon clickable-icon', attr: { 'aria-label': t('search.placeholder') } });
     setIcon(find, 'search');
 
@@ -87,13 +84,14 @@ export class AgendaView extends ItemView {
 
     this.searchEl = root.createEl('input', { cls: 'dbl-search', attr: { type: 'search', placeholder: t('search.placeholder') } });
     this.searchEl.hide();
-    find.addEventListener('click', () => {
-      const on = !this.searchEl.isShown();
+    const search = (on: boolean) => {
       this.searchEl.toggle(on);
       find.toggleClass('is-active', on);
       if (on) this.searchEl.focus();
       else { this.searchEl.value = ''; this.query = ''; this.render(); }
-    });
+    };
+    find.addEventListener('click', () => search(!this.searchEl.isShown()));
+    this.searchEl.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); search(false); find.focus(); } });
     this.searchEl.addEventListener('input', () => { this.query = this.searchEl.value.trim().toLowerCase(); this.render(); });
 
     this.list = root.createDiv({ cls: 'dbl-list', attr: { role: 'list' } });
@@ -118,6 +116,13 @@ export class AgendaView extends ItemView {
   /** Lets a completed row finish its animation before the list moves. */
   hold(ms: number): void {
     this.holdUntil = Math.max(this.holdUntil, Date.now() + ms);
+  }
+
+  /** Ends a hold early and draws what changed meanwhile. */
+  release(): void {
+    this.holdUntil = 0;
+    if (this.holdTimer !== null) { window.clearTimeout(this.holdTimer); this.holdTimer = null; }
+    this.plugin.index.notify();
   }
 
   refresh(): void {
@@ -203,13 +208,9 @@ export class AgendaView extends ItemView {
   render(): void {
     const items = this.plugin.index.all().filter(i => this.matches(i));
     const sections = this.sections(items);
-    const todayCount = sections.find(s => s.id === 'today')?.items.length ?? 0;
-    const late = sections.find(s => s.id === 'overdue')?.items.length ?? 0;
     this.head.setText(longToday());
-    const sub = [todayCount ? plural('head.count', todayCount) : t('head.clear')];
-    if (late) sub.push(t('head.overdue', { n: late }));
-    this.sub.setText(sub.join(' · '));
-    this.sub.toggleClass('is-late', late > 0);
+    /* The note quick add writes to says nothing about a task, so it is not named. */
+    const inbox = this.plugin.actions.targetPath();
 
     const before = this.measure();
     const focusKey = (document.activeElement as HTMLElement | null)?.closest?.('.dbl-row') ? (document.activeElement as HTMLElement).closest<HTMLElement>('.dbl-row')?.dataset.key : undefined;
@@ -248,6 +249,10 @@ export class AgendaView extends ItemView {
       head.createSpan({ cls: 'dbl-section-title', text: s.title });
       if (s.items.length) head.createSpan({ cls: 'dbl-section-count', text: String(s.items.length) });
       if (s.drop !== undefined) this.dropTarget(head, s.drop);
+      if (s.id === 'overdue') {
+        const all = head.createEl('button', { cls: 'dbl-head-action', text: t('overdue.move') });
+        all.addEventListener('click', () => { all.disabled = true; void this.plugin.moveAllToToday(s.items).finally(() => { all.disabled = false; }); });
+      }
 
       if (fold) continue;
       if (s.id === 'today' && s.items.length === 0) {
@@ -257,7 +262,7 @@ export class AgendaView extends ItemView {
       const rows = box.createDiv({ cls: 'dbl-rows' });
       const shown = this.expanded.has(s.id) ? s.items : s.items.slice(0, SECTION_LIMIT);
       for (const item of shown) {
-        const row = renderRow(rows, item, this.plugin.rowHost(this), { showDay: s.showDay, showNote: true });
+        const row = renderRow(rows, item, this.plugin.rowHost(this), { showDay: s.showDay, showNote: item.path !== inbox });
         this.draggable(row, item);
         if (this.fresh && `${item.path}\u0000${item.text}` === this.fresh) {
           row.addClass('is-fresh');

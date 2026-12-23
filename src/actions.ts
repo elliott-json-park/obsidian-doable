@@ -5,9 +5,9 @@
  * Line endings and everything else in the note are left as they were.
  */
 
-import { App, MarkdownView, moment, normalizePath, TFile } from 'obsidian';
-import { insertionPoint, splice, Spliced } from './splice';
-import { addDays, Day, today } from './dates';
+import { App, MarkdownView, moment, normalizePath, Notice, TFile } from 'obsidian';
+import { insertionPoint, splice, spliceAll, Spliced } from './splice';
+import { Day, today } from './dates';
 import type { Item } from './index';
 import { nextOccurrence, isValidRule } from './recur';
 import type { Settings } from './settings';
@@ -83,6 +83,46 @@ export class Actions {
     return typeof r !== 'string';
   }
 
+  /** Changes several notes, each written once. Returns what was done, note by note. */
+  private async replaceAll(jobs: Array<{ path: string; near: number; had: string[]; make: (found: string[]) => string[] }>): Promise<{ done: Undo[]; missed: number }> {
+    const byPath = new Map<string, typeof jobs>();
+    for (const j of jobs) {
+      const list = byPath.get(j.path);
+      if (list) list.push(j); else byPath.set(j.path, [j]);
+    }
+    const done: Undo[] = [];
+    let missed = 0;
+    const one = async ([path, list]: [string, typeof jobs]) => {
+      const file = this.file(path);
+      if (!file) { missed += list.length; return; }
+      let made: Spliced[] = [];
+      await this.edit(file, data => {
+        const r = spliceAll(data, list);
+        made = r.made;
+        return r.made.length ? r.text : null;
+      });
+      missed += list.length - made.length;
+      for (const m of made) done.push({ path, near: m.at, wrote: m.wrote, had: m.had });
+    };
+    /* A few notes at a time: quick with hundreds of notes, and never two writes to one. */
+    const notes = Array.from(byPath);
+    for (let i = 0; i < notes.length; i += 8) await Promise.all(notes.slice(i, i + 8).map(one));
+    return { done, missed };
+  }
+
+  /** Sets the due date of many tasks at once. */
+  async moveDue(items: Item[], day: Day): Promise<{ moved: number; missed: number; undo: Undo[] }> {
+    const { done, missed } = await this.replaceAll(items.map(i => ({
+      path: i.path, near: i.line, had: [i.text], make: (found: string[]) => [editLine(found[0], { due: day })],
+    })));
+    return { moved: done.length, missed, undo: done };
+  }
+
+  async undoAll(list: Undo[]): Promise<void> {
+    const { missed } = await this.replaceAll(list.map(u => ({ path: u.path, near: u.near, had: u.wrote, make: () => u.had })));
+    if (missed) new Notice(describeError('changed'));
+  }
+
   /** Completes an open task, or reopens a finished one. */
   async toggle(item: Item, on: Day = today()): Promise<Outcome> {
     let next: Day | null | undefined;
@@ -142,10 +182,14 @@ export class Actions {
     return this.ensure(normalizePath(s.inbox || 'Inbox.md'), null);
   }
 
-  targetName(): string {
+  /** Path of the note quick add writes to, whether or not it exists yet. */
+  targetPath(): string {
     const s = this.settings();
-    const path = s.target === 'daily' ? this.dailyNote()?.path ?? s.inbox : s.inbox;
-    return path.replace(/^.*\//, '').replace(/\.md$/, '');
+    return (s.target === 'daily' ? this.dailyNote()?.path : null) ?? normalizePath(s.inbox || 'Inbox.md');
+  }
+
+  targetName(): string {
+    return this.targetPath().replace(/^.*\//, '').replace(/\.md$/, '');
   }
 
   private dailyNote(): { path: string; template: string | null } | null {
@@ -207,11 +251,6 @@ export class Actions {
     const change: Partial<TaskFields> = {};
     change[field] = day;
     return this.setFields(item, change);
-  }
-
-  async postpone(item: Item, days: number): Promise<Outcome> {
-    const d = item.due ?? item.scheduled ?? today();
-    return this.reschedule(item, item.due ? 'due' : item.scheduled ? 'scheduled' : 'due', addDays(d < today() ? today() : d, days));
   }
 }
 

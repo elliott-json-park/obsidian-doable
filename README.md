@@ -1,8 +1,8 @@
 # Doable
 
-**A calm agenda for the tasks already in your notes.**
+**One list for the tasks already in your notes.**
 
-Every `- [ ]` in your vault, sorted into what is late, what is today and what is coming. Add a task by writing it the way you would say it. Dates read as dates, not as `📅 2026-11-05`. And it writes the Tasks plugin format, so nothing in your vault has to change.
+Open it and see what is late, what is today and what is coming. That is the whole plugin: no views to choose between, no queries to write, nothing to set up. It reads and writes the Tasks plugin format, repeats included, so nothing in your vault has to change.
 
 ![The agenda beside a note whose dates read as chips](docs/hero.png)
 
@@ -10,26 +10,29 @@ Every `- [ ]` in your vault, sorted into what is late, what is today and what is
 
 ## Why
 
-Tasks is the most used task plugin for a reason: your tasks stay plain Markdown, in the notes they belong to. But seeing today means writing a query, adding a date means remembering an emoji, and every line ends in a row of symbols. Doable keeps the format and changes the experience.
+Tasks is the most used task plugin for a reason: your tasks stay plain Markdown, in the notes they belong to. But seeing today means writing a query, adding a date means remembering an emoji, and every line ends in a row of symbols. Other task plugins answer that with more: more views, boards, statistics. Doable keeps the format and gives you one list.
 
 | With the Tasks format alone | With Doable |
 |---|---|
-| Write a query block to see today | Open the agenda: overdue, today, the next days, no date |
+| Write a query block to see today | Open the list: overdue, today, the next days, no date |
 | Type `📅 2026-11-05` | Type "tomorrow", "fri", "nov 20", "in 3 days" |
 | `📅 2026-11-05 🔁 every week ⏫` in the middle of your note | Small chips: "Thursday", "Every week", "High". Click one to change it |
+| Reschedule late tasks one at a time | **Move to today** brings them all, with one Undo |
 | No undo when a task is ticked in a list | Every change shows Undo for a few seconds |
 
-## The agenda
+## The list
 
 Open it from the ribbon or the command **Doable: Open**. It lives in the side panel.
 
 - **Overdue, Today, the next 7 days one by one, Later, No date, Done today.** Empty days are skipped. Long sections show their first 40 tasks.
+- **Move to today**, beside Overdue, brings everything late to today at once. One Undo puts it all back.
 - **Tick the circle** to complete a task. The circle's colour is its priority.
 - **Click the day** on the right to move it: today, tomorrow, this weekend, next week, a date from the month, or type one. The same panel sets the repeat.
 - **Drag a task** onto a day heading to move it there, or onto **No date** to clear its date.
 - **Right-click** for priority, cancel and open.
+- **The note's name** is under each task, except for tasks in the note where new ones go.
 - **Keyboard:** arrow keys move, Space completes, Enter opens the note.
-- **Filter** with the search icon: words, `#tags`, or a note's name.
+- **Filter** with the search icon: words, `#tags`, or a note's name. Escape closes it.
 
 ## Add in plain words
 
@@ -42,7 +45,7 @@ Call Ana tomorrow #home every week !high
 
 - **Days:** today, tomorrow, monday … sunday, next friday, next week, next month, this weekend, end of month, in 3 days, in 2 weeks, nov 20, 20 nov, 2026-11-20, by 11/20.
 - **Repeats:** every day, every weekday, every week, every 2 weeks, every monday, every mon and thu, every month on the 1st, every year, daily, weekly, monthly, … when done.
-- **Priority:** !highest, !high, !medium, !low, !lowest, or !1 to !5, or !! and !!!.
+- **Priority:** !high, !medium, !low. The format's two extremes, !highest and !lowest, are understood too.
 - **Korean and Chinese** too: 내일, 다음 주 수요일, 3일 후, 11월 5일, 매주 화요일, 매월 25일 · 明天, 下周三, 3天后, 12月1日, 每周五.
 
 New tasks go to an inbox note (`Inbox.md`, created if missing) or to today's daily note, optionally under a heading. You choose in settings.
@@ -50,14 +53,14 @@ New tasks go to an inbox note (`Inbox.md`, created if missing) or to today's dai
 ## Inside notes
 
 - **Chips.** In Live Preview, a task's fields read as chips while you are not on that line. Put the cursor on the line and the plain text comes back. The file never changes until you edit it.
-- **Click a chip** to change it: a date opens the picker, a priority steps to the next one.
+- **Click a chip** to change it: a date opens the picker, a priority steps down, from high to medium to low to none.
 - **Type `@`** on a task line for dates: `@fri`, `@tomorrow`, `@nov 20`. Anything that is not a date, like `@home`, is left alone.
 - **Reading view** shows the same chips.
 - Chips are never drawn inside code blocks or front matter.
 
 ## Your Tasks queries keep working
 
-If the Tasks plugin is not enabled, Doable draws your existing ` ```tasks ` blocks, with the same rows as the agenda. ` ```doable ` blocks work whether Tasks is there or not.
+If the Tasks plugin is not enabled, Doable draws your existing ` ```tasks ` blocks, with the same rows as the list. ` ```doable ` blocks work whether Tasks is there or not.
 
 The everyday part of the query language is supported:
 
@@ -96,14 +99,15 @@ Every change finds its line again before writing: at the line it was read from i
 
 ## What it is not
 
-Doable is a list, not a project manager. There are no boards, Gantt charts, time tracking or calendar sync, on purpose.
+Doable is a list, not a project manager. There are no boards, Gantt charts, statistics, time tracking or calendar sync, on purpose.
 
 ## Settings
 
 - Where new tasks go: an inbox note or today's daily note, and an optional heading.
 - Only tasks with a tag (the Tasks global filter), and folders to ignore.
-- Completion date, creation date, where the next repeat goes.
-- Chips on or off, first day of the week, how many days are listed one by one.
+- Chips on or off, and the first day of the week.
+
+That is all of them. Completion dates, creation dates and where the next repeat goes follow your Tasks settings, copied on first run. If yours differ from the defaults, their controls are shown so you can change them back.
 
 ## One-time message
 

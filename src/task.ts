@@ -79,6 +79,20 @@ export function priorityOf(emoji: string): Priority {
   }
 }
 
+/**
+ * The priorities a menu offers: high, medium, none, low. The two extremes of
+ * the format are read and kept, and listed only for a task that has one.
+ */
+export function offeredPriorities(current: Priority): Priority[] {
+  return ([5, 4, 3, 2, 1, 0] as Priority[]).filter(p => (p !== 5 && p !== 0) || p === current);
+}
+
+/** The next priority when a chip is clicked: one step down, ending at none. */
+export function nextPriority(current: Priority): Priority {
+  const next: Record<Priority, Priority> = { 5: 4, 4: 3, 3: 1, 1: 2, 0: 2, 2: 4 };
+  return next[current];
+}
+
 export function statusOf(mark: string): Status {
   if (mark === 'x' || mark === 'X') return 'done';
   if (mark === '-') return 'cancelled';

@@ -26,7 +26,7 @@ import { dayLabel, repeatLabel } from './words';
 const PRIORITY_ICON: Record<number, string> = { 5: 'chevrons-up', 4: 'chevron-up', 3: 'equal', 1: 'chevron-down', 0: 'chevrons-down' };
 const DATE_ICON: Record<string, string> = { due: 'calendar', scheduled: 'calendar-clock', start: 'play', created: 'plus', done: 'check', cancelled: 'x' };
 
-function chipText(s: FieldSpan, now: Day): { text: string; icon: string; tone: string } {
+function chipText(s: FieldSpan, now: Day, finished: boolean): { text: string; icon: string; tone: string } {
   switch (s.kind) {
     case 'priority': {
       const p = parseTask(`- [ ] x ${s.value}`)?.priority ?? 2;
@@ -34,7 +34,7 @@ function chipText(s: FieldSpan, now: Day): { text: string; icon: string; tone: s
     }
     case 'recurrence': return { text: repeatLabel(s.value), icon: 'repeat', tone: 'repeat' };
     case 'due': case 'scheduled': case 'start': case 'created': case 'done': case 'cancelled': {
-      const late = s.kind === 'due' && s.value < now;
+      const late = s.kind === 'due' && s.value < now && !finished;
       return { text: dayLabel(s.value, now), icon: DATE_ICON[s.kind], tone: late ? 'late' : s.value === now && s.kind !== 'done' ? 'today' : s.kind };
     }
     default: return { text: s.value, icon: 'link', tone: 'quiet' };
@@ -51,7 +51,7 @@ class ChipWidget extends WidgetType {
   }
 
   toDOM(): HTMLElement {
-    const c = chipText(this.span, today());
+    const c = chipText(this.span, today(), this.done);
     const el = createSpan({ cls: `dbl-chip is-${c.tone}${this.done ? ' is-finished' : ''}` });
     setIcon(el.createSpan({ cls: 'dbl-chip-icon' }), c.icon);
     el.createSpan({ text: c.text });
@@ -175,7 +175,7 @@ export function readingChips(el: HTMLElement, _ctx: MarkdownPostProcessorContext
           : m[2] !== undefined
             ? { kind: KIND[m[2]], from: 0, to: 0, value: m[3] }
             : { kind: 'recurrence', from: 0, to: 0, value: m[4].trim() };
-        const c = chipText(span, today());
+        const c = chipText(span, today(), finished);
         const chip = createSpan({ cls: `dbl-chip is-${c.tone}${finished ? ' is-finished' : ''}` });
         setIcon(chip.createSpan({ cls: 'dbl-chip-icon' }), c.icon);
         chip.createSpan({ text: c.text });
