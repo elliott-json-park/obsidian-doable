@@ -20,7 +20,10 @@ const obsidianStub = {
   name: 'obsidian-stub',
   setup(b) {
     b.onResolve({ filter: /^obsidian$/ }, () => ({ path: 'obsidian', namespace: 'stub' }));
-    b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'export const getLanguage = () => globalThis.obsidianLanguage || "en";' }));
+    b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: `export const getLanguage = () => globalThis.obsidianLanguage || "en";
+      const o = globalThis.obsidianClasses ??= { TFile: class {}, MarkdownView: class {}, Notice: class {} };
+      export const TFile = o.TFile, MarkdownView = o.MarkdownView, Notice = o.Notice;
+      export const moment = null, normalizePath = p => p;` }));
   },
 };
 
@@ -349,6 +352,44 @@ test('a line that changed is skipped and the rest still move', () => {
 });
 
 /* ------------------------------------------------------------- priorities */
+
+const A = await load('src/actions.ts');
+
+/* An open note as the app has it: an editor whose text reaches the disk only on save. */
+async function openNote(save, mode = 'source') {
+  const { TFile, MarkdownView } = globalThis.obsidianClasses;
+  const file = Object.assign(new TFile(), { path: 'Note.md' });
+  const note = { text: '- [ ] One 📅 2026-12-23\n- [ ] Two', disk: null, processed: 0 };
+  note.disk = note.text;
+  const editor = { getValue: () => note.text, offsetToPos: n => n, replaceRange: (s, a, b) => { note.text = note.text.slice(0, a) + s + note.text.slice(b); } };
+  const view = Object.assign(new MarkdownView(), { file, editor, getMode: () => mode, save: save ?? (async () => { note.disk = note.text; }) });
+  const app = { vault: { getAbstractFileByPath: p => p === file.path ? file : null, process: async (_, change) => { note.processed++; note.disk = change(note.disk); } }, workspace: { getLeavesOfType: () => [{ view }] } };
+  const actions = new A.Actions(app, () => ({}));
+  const out = await actions.moveDue([{ path: file.path, line: 0, text: '- [ ] One 📅 2026-12-23' }], '2026-12-24');
+  return { note, out, actions };
+}
+const saved = await openNote();
+const savedDisk = saved.note.disk;
+await saved.actions.undoAll(saved.out.undo);
+const unsaved = await openNote(async () => { throw new Error('disk'); });
+const reading = await openNote(undefined, 'preview');
+
+test('in reading view the file itself is changed, not the hidden editor', () => {
+  assert.equal(reading.note.disk, '- [ ] One 📅 2026-12-24\n- [ ] Two');
+  assert.equal(reading.note.text, '- [ ] One 📅 2026-12-23\n- [ ] Two');
+  assert.equal(reading.note.processed, 1);
+});
+
+test('a change to an open note is saved at once, and so is its undo', () => {
+  assert.equal(savedDisk, '- [ ] One 📅 2026-12-24\n- [ ] Two');
+  assert.equal(saved.note.disk, '- [ ] One 📅 2026-12-23\n- [ ] Two');
+  assert.equal(saved.note.processed, 0);
+});
+
+test('a save that fails keeps the change in the editor', () => {
+  assert.equal(unsaved.out.moved, 1);
+  assert.equal(unsaved.note.text, '- [ ] One 📅 2026-12-24\n- [ ] Two');
+});
 
 test('menus offer three priorities, and an extreme only to a task that has it', () => {
   assert.deepEqual(T.offeredPriorities(2), [4, 3, 2, 1]);

@@ -33,14 +33,18 @@ export class Actions {
   }
 
   /**
-   * Changes a note's text. When the note is open, the change goes through its
-   * editor, so unsaved typing is kept and the change can be undone there too.
+   * Changes a note's text. When the note is open for editing, the change goes
+   * through its editor, so unsaved typing is kept and the change can be undone
+   * there too. In reading view the editor behind it is never saved, so the file
+   * itself is changed, after anything typed just before the switch.
    */
   private async edit(file: TFile, change: (text: string) => string | null): Promise<void> {
-    const view = this.app.workspace.getLeavesOfType('markdown')
+    const open = this.app.workspace.getLeavesOfType('markdown')
       .map(l => l.view)
-      .find((v): v is MarkdownView => v instanceof MarkdownView && v.file?.path === file.path);
+      .filter((v): v is MarkdownView => v instanceof MarkdownView && v.file?.path === file.path);
+    const view = open.find(v => v.getMode() === 'source');
     if (!view) {
+      for (const v of open) await v.save();
       await this.app.vault.process(file, data => change(data) ?? data);
       return;
     }
@@ -54,6 +58,8 @@ export class Actions {
     let tail = 0;
     while (tail < before.length - head && tail < after.length - head && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
     editor.replaceRange(after.slice(head, after.length - tail), editor.offsetToPos(head), editor.offsetToPos(before.length - tail));
+    /* The list follows the saved note. Left to the app, an open note is saved two seconds later. */
+    try { await view.save(); } catch { /* The app's own save is still to come. */ }
   }
 
   /**

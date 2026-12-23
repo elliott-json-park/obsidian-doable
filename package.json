@@ -1,6 +1,6 @@
 {
   "name": "doable",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "One simple to-do list for the tasks already in your notes: overdue, today, upcoming. No queries, no boards, no setup. Reads and writes the Tasks format, repeats included.",
   "main": "main.js",
   "scripts": {

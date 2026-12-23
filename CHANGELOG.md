@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- The list now follows at once when a task lives in a note you have open. Completing, moving, adding and Undo used to leave the old state in the list for about two seconds, until the app saved the note.
+- A change made from the list is no longer lost when the note is open in reading view. It said Completed, but the note stayed as it was.
+
 ## 1.2.0
 
 Less to look at, less to decide.
