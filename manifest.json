@@ -1,11 +1,11 @@
 {
   "id": "doable",
   "name": "Doable",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "minAppVersion": "1.8.7",
   "description": "One simple to-do list for the tasks already in your notes: overdue, today, upcoming. No queries, no boards, no setup. Reads and writes the Tasks format, repeats included.",
   "author": "Elliott Park",
   "authorUrl": "https://github.com/elliott-json-park",
-  "fundingUrl": "https://github.com/sponsors/elliott-json-park",
+  "fundingUrl": "https://buymeacoffee.com/elliottpark",
   "isDesktopOnly": false
 }
