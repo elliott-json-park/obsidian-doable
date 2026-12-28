@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- The support link now opens a page that works. Nothing else changed.
+
 ## 1.2.1
 
 - The list now follows at once when a task lives in a note you have open. Completing, moving, adding and Undo used to leave the old state in the list for about two seconds, until the app saved the note.

@@ -119,6 +119,10 @@ Open **Settings → Community plugins → Browse**, search for **Doable**, insta
 
 Works on desktop and mobile. The interface is in English, Korean and Simplified Chinese.
 
+## Support
+
+Doable is free, and every feature works without paying. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/elliottpark).
+
 ## Development
 
 ```bash
