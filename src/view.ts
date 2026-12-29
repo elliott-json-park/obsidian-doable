@@ -10,7 +10,7 @@ import type { Item } from './index';
 import { plural, t } from './i18n';
 import type DoablePlugin from './main';
 import { parseQuickAdd, Parsed } from './nlp';
-import { Card, counts, pruneRested, restKey, reviewQueue } from './review';
+import { Card, counts, pruneRested, restKey, reviewQueue, SESSION } from './review';
 import { Reviewer } from './reviewer';
 import { noteName, renderRow } from './rows';
 import { whenField, whenOf } from './task';
@@ -127,13 +127,15 @@ export class AgendaView extends ItemView {
   /* ------------------------------------------------------------- review */
 
   /** What needs a decision now, leaving out what was skipped in this sitting. */
-  private queue(): Card[] {
+  private queue(prune = false): Card[] {
     const s = this.plugin.settings;
     const items = this.plugin.index.all();
     const now = today();
-    /* Before the index is built every task looks gone; keep the rests until then. */
-    const pruned = this.plugin.index.ready ? pruneRested(s.rested, items, now) : null;
-    if (pruned) { s.rested = pruned; void this.plugin.saveSettings(); }
+    if (prune && this.plugin.index.ready && !s.filterTag) {
+      /* Only a whole index can tell a task is gone: not while it is read, nor with a tag filter hiding the rest. */
+      const pruned = pruneRested(s.rested, items, now);
+      if (pruned) { s.rested = pruned; void this.plugin.saveSettings(); }
+    }
     return reviewQueue(items, {
       today: now,
       inbox: this.plugin.actions.targetPath(),
@@ -144,6 +146,16 @@ export class AgendaView extends ItemView {
   }
 
   startReview(more = false): void {
+    if (!this.plugin.index.ready) {
+      /* Right after start-up: begin once every note has been read. */
+      const ref = this.plugin.index.on('update', () => {
+        if (!this.plugin.index.ready) return;
+        this.plugin.index.offref(ref);
+        this.startReview(more);
+      });
+      this.registerEvent(ref);
+      return;
+    }
     if (!more) { this.skipped.clear(); this.editedBefore.clear(); }
     this.list.empty();
     this.contentEl.addClass('is-reviewing');
@@ -151,9 +163,9 @@ export class AgendaView extends ItemView {
     this.reviewer = null;
     const items = this.plugin.index.all();
     if (!more) for (const i of items) if (!this.editedBefore.has(i.path)) this.editedBefore.set(i.path, this.plugin.edited(i.path));
-    const cards = this.queue();
+    const cards = this.queue(true);
     this.reviewer = new Reviewer(this.list, this.plugin, cards, again => {
-      for (const c of cards.slice(0, 10)) this.skipped.add(restKey(c.item));
+      for (const c of cards.slice(0, SESSION)) this.skipped.add(restKey(c.item));
       if (again) { this.startReview(true); return; }
       this.stopReview();
     });

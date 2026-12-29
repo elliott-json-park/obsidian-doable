@@ -28,6 +28,8 @@ export class TaskIndex extends Events {
   }
 
   async rebuild(): Promise<void> {
+    /* Half-read, the index would make tasks look gone. */
+    this.ready = false;
     this.files.clear();
     const files = this.app.vault.getMarkdownFiles();
     let i = 0;

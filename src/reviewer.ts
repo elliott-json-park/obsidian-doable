@@ -21,13 +21,16 @@ type Tally = 'today' | 'later' | 'someday' | 'done' | 'dropped';
 interface Step {
   at: number;
   tally: Tally | null;
-  undo: () => Promise<void>;
+  /** False when the note changed and the decision could not be taken back. */
+  undo: () => Promise<boolean>;
 }
 
 export class Reviewer {
   private at = 0;
   private steps: Step[] = [];
   private busy = false;
+  private closed = false;
+  private picker: DatePicker | null = null;
   private root: HTMLElement;
   private cards: Card[];
 
@@ -97,19 +100,19 @@ export class Reviewer {
     add('3', t('review.pick'), 'calendar', '', b => this.pick(item, b));
     if (skipTo) {
       const date = dayLabel(skipTo.due ?? skipTo.scheduled ?? skipTo.start ?? today());
-      add('4', t('review.skipTo'), 'skip-forward', '', () => { void this.apply(this.plugin.actions.setFields(item, skipTo), 'later'); }, t('review.skipHint', { date }), date);
+      add('4', t('review.skipTo'), 'skip-forward', '', () => { void this.write(() => this.plugin.actions.setFields(item, skipTo), 'later'); }, t('review.skipHint', { date }), date);
     } else {
       add('4', t('review.someday'), 'moon', '', () => { void this.someday(item); }, t('review.somedayHint'));
     }
     add('5', t('review.done'), 'check', 'is-done', () => { void this.complete(item); });
-    add('6', t('review.drop'), 'x', 'is-drop', () => { void this.apply(this.plugin.actions.cancel(item), 'dropped'); }, t('review.dropHint'));
+    add('6', t('review.drop'), 'x', 'is-drop', () => { void this.write(() => this.plugin.actions.cancel(item), 'dropped'); }, t('review.dropHint'));
 
     const foot = r.createDiv({ cls: 'dbl-review-foot' });
     const back = foot.createEl('button', { cls: 'dbl-review-link', text: t('review.back') });
     back.disabled = this.steps.length === 0;
     back.addEventListener('click', () => { void this.back(); });
     const skip = foot.createEl('button', { cls: 'dbl-review-link', text: t('review.skip') });
-    skip.addEventListener('click', () => this.skip());
+    skip.addEventListener('click', () => { void this.skip(); });
   }
 
   private drawEnd(): void {
@@ -161,55 +164,82 @@ export class Reviewer {
 
   /* ---------------------------------------------------------- decisions */
 
-  private async apply(p: Promise<Outcome>, tally: Tally): Promise<void> {
-    if (this.busy) return;
+  /**
+   * Runs one change to the sitting at a time. Keys pressed while a decision is
+   * being written, or before the next card is drawn, are ignored, so one press
+   * is one decision on the card that was shown.
+   */
+  private async run(work: () => Promise<boolean>, dir: 1 | -1 = 1): Promise<void> {
+    if (this.busy || this.closed) return;
     this.busy = true;
-    try {
-      const out = await p;
-      if (!out.ok) { new Notice(describeError(out.reason)); return; }
+    let moved = false;
+    try { moved = await work(); } finally { if (!moved) this.busy = false; }
+    if (moved) this.slide(dir);
+  }
+
+  /** A decision written to the note. With `rest`, the task also stays out of the review for a while. */
+  private write(make: () => Promise<Outcome>, tally: Tally, rest = false): Promise<void> {
+    return this.run(async () => {
+      const out = await make();
+      if (!out.ok) { new Notice(describeError(out.reason)); return false; }
       const u: Undo | null = out.undo;
-      this.next({ at: this.at, tally, undo: async () => { if (u) await this.plugin.actions.undo(u); } });
-    } finally {
-      this.busy = false;
-    }
+      const key = rest && u && u.wrote.length ? restKey({ path: u.path, text: u.wrote[0] }) : null;
+      if (key) { this.plugin.settings.rested[key] = restUntil(today()); void this.plugin.saveSettings(); }
+      this.steps.push({
+        at: this.at, tally, undo: async () => {
+          const ok = u ? await this.plugin.actions.undo(u) : true;
+          if (ok && key) { delete this.plugin.settings.rested[key]; void this.plugin.saveSettings(); }
+          return ok;
+        },
+      });
+      this.at++;
+      return true;
+    });
   }
 
   private move(item: Item, day: Day, tally: Tally): Promise<void> {
-    return this.apply(this.plugin.actions.reschedule(item, whenField(item), day), tally);
+    return this.write(() => this.plugin.actions.reschedule(item, whenField(item), day), tally);
   }
 
   private complete(item: Item): Promise<void> {
-    return this.apply(this.plugin.actions.toggle(item), 'done');
+    return this.write(() => this.plugin.actions.toggle(item), 'done');
   }
 
   /** No date, and out of the review for a while. Undated tasks are only remembered, not edited. */
-  private async someday(item: Item): Promise<void> {
+  private someday(item: Item): Promise<void> {
     if (whenOf(item) !== null) {
-      await this.apply(this.plugin.actions.setFields(item, { due: null, scheduled: null, start: null }), 'someday');
-      return;
+      return this.write(() => this.plugin.actions.setFields(item, { due: null, scheduled: null, start: null }), 'someday', true);
     }
-    const key = restKey(item);
-    const had = this.plugin.settings.rested[key];
-    this.plugin.settings.rested[key] = restUntil(today());
-    void this.plugin.saveSettings();
-    this.next({
-      at: this.at, tally: 'someday', undo: async () => {
-        if (had === undefined) delete this.plugin.settings.rested[key];
-        else this.plugin.settings.rested[key] = had;
-        await this.plugin.saveSettings();
-      },
+    return this.run(async () => {
+      const key = restKey(item);
+      const had = this.plugin.settings.rested[key];
+      this.plugin.settings.rested[key] = restUntil(today());
+      await this.plugin.saveSettings();
+      this.steps.push({
+        at: this.at, tally: 'someday', undo: async () => {
+          if (had === undefined) delete this.plugin.settings.rested[key];
+          else this.plugin.settings.rested[key] = had;
+          await this.plugin.saveSettings();
+          return true;
+        },
+      });
+      this.at++;
+      return true;
     });
   }
 
   private pick(item: Item, anchor: HTMLElement): void {
-    DatePicker.show(anchor, {
+    const at = this.at;
+    this.picker = DatePicker.show(anchor, {
       day: whenOf(item),
       repeat: item.recurrence,
       weekStart: this.plugin.weekStart(),
       onPick: r => {
+        /* A pick that arrives after the card moved on belongs to no card. */
+        if (this.at !== at || this.closed) return;
         if (r.repeat !== undefined) {
           const change = r.repeat && !whenOf(item) ? { recurrence: r.repeat, due: today() } : { recurrence: r.repeat };
-          void this.apply(this.plugin.actions.setFields(item, change), 'later');
+          void this.write(() => this.plugin.actions.setFields(item, change), 'later');
           return;
         }
         if (r.day === null) { void this.someday(item); return; }
@@ -219,29 +249,33 @@ export class Reviewer {
   }
 
   /** Leaves the task as it is; it comes back next time. Back returns to it. */
-  private skip(): void {
-    this.next({ at: this.at, tally: null, undo: () => Promise.resolve() });
+  private skip(): Promise<void> {
+    return this.run(() => {
+      this.steps.push({ at: this.at, tally: null, undo: () => Promise.resolve(true) });
+      this.at++;
+      return Promise.resolve(true);
+    });
   }
 
-  private next(step: Step): void {
-    this.steps.push(step);
-    this.at++;
-    this.slide(1);
-  }
-
-  private async back(): Promise<void> {
-    if (this.busy) return;
-    const last = this.steps.pop();
-    if (!last) return;
-    this.busy = true;
-    try { await last.undo(); } finally { this.busy = false; }
-    this.at = last.at;
-    this.slide(-1);
+  private back(): Promise<void> {
+    return this.run(async () => {
+      const last = this.steps.pop();
+      if (!last) return false;
+      if (!(await last.undo())) {
+        this.steps.push(last);
+        new Notice(describeError('changed'));
+        return false;
+      }
+      this.at = last.at;
+      return true;
+    }, -1);
   }
 
   private slide(dir: 1 | -1): void {
     /* Let the index catch up with the edit before the next card reads it. */
     window.setTimeout(() => {
+      this.busy = false;
+      if (this.closed) return;
       this.draw();
       this.focus();
       const card = this.root.querySelector<HTMLElement>('.dbl-card, .dbl-review-end');
@@ -252,6 +286,9 @@ export class Reviewer {
   }
 
   private finish(more: boolean): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.picker?.close();
     /* Opening the review answers today's invitation, finished or not. */
     this.plugin.reviewed();
     this.done(more);
@@ -264,9 +301,10 @@ export class Reviewer {
     if ((e.target as HTMLElement).closest('input, textarea')) return;
     if (e.key === 'Escape') { e.preventDefault(); this.finish(false); return; }
     if (this.at >= this.cards.length) return;
-    if (e.key === 'ArrowRight') { e.preventDefault(); this.skip(); return; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); void this.skip(); return; }
     if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); void this.back(); return; }
-    if (e.key === 'o' || e.key === 'Enter' && (e.target as HTMLElement) === this.root) { e.preventDefault(); this.plugin.open(this.current(this.cards[this.at])); return; }
+    if (e.key === 'o' || (e.key === 'Enter' && (e.target as HTMLElement) === this.root)) { e.preventDefault(); this.plugin.open(this.current(this.cards[this.at])); return; }
+    if (!/^[1-6]$/.test(e.key)) return;
     const b = this.root.querySelector<HTMLElement>(`.dbl-choice[data-key="${e.key}"]`);
     if (b) { e.preventDefault(); b.click(); }
   }
