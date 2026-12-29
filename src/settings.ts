@@ -47,6 +47,20 @@ export const DEFAULTS: Settings = {
   welcomed: false,
 };
 
+/**
+ * Settings as saved, with defaults for anything missing. Someone updating keeps
+ * every value they had, and is not shown the first-run invitation: that is for
+ * new installs.
+ */
+export function fromSaved(saved: Partial<Settings> | null): Settings {
+  const s: Settings = { ...DEFAULTS, ...saved };
+  s.rested = { ...(saved?.rested ?? {}) };
+  s.folded = [...(saved?.folded ?? DEFAULTS.folded)];
+  s.ignore = [...(saved?.ignore ?? DEFAULTS.ignore)];
+  if (saved && saved.welcomed === undefined) s.welcomed = true;
+  return s;
+}
+
 type Key = 'target' | 'inbox' | 'heading' | 'createdDate' | 'filterTag' | 'ignore' | 'doneDate' | 'nextBelow' | 'chips' | 'weekStart' | 'days';
 
 /* Choices the tab no longer offers: their defaults suit nearly everyone, and

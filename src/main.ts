@@ -8,7 +8,7 @@ import { TaskIndex, Item } from './index';
 import { t } from './i18n';
 import { DatePicker } from './picker';
 import { RowHost, rowMenu } from './rows';
-import { DEFAULTS, DoableSettingTab, Settings } from './settings';
+import { DEFAULTS, DoableSettingTab, fromSaved, Settings } from './settings';
 import { editLine, FieldSpan, nextPriority, parseTask, whenField, whenOf } from './task';
 import { AgendaView, VIEW_TYPE } from './view';
 import { askWhenPicked, maybeAskForStar, starChanged, starOnLoad } from './star';
@@ -25,10 +25,7 @@ export default class DoablePlugin extends Plugin {
 
   async onload(): Promise<void> {
     const saved = await this.loadData() as Partial<Settings> | null;
-    this.settings = { ...DEFAULTS, ...saved };
-    this.settings.rested = { ...(saved?.rested ?? {}) };
-    /* Someone updating already knows the list; the first-run invitation is for new installs. */
-    if (saved && saved.welcomed === undefined) this.settings.welcomed = true;
+    this.settings = fromSaved(saved);
     const star = starOnLoad(saved?.starAsk, !!saved, this.manifest.version);
     const starMoved = starChanged(saved?.starAsk, star);
     this.settings.starAsk = star;

@@ -57,6 +57,8 @@ export class AgendaView extends ItemView {
   private reviewer: Reviewer | null = null;
   /** Tasks skipped in this sitting, kept out of "review more". */
   private skipped = new Set<string>();
+  /** When notes were last edited as a sitting began: its own edits do not make a note look fresh. */
+  private editedBefore = new Map<string, number | null>();
 
   constructor(leaf: WorkspaceLeaf, private plugin: DoablePlugin) {
     super(leaf);
@@ -135,17 +137,19 @@ export class AgendaView extends ItemView {
       today: now,
       inbox: this.plugin.actions.targetPath(),
       rested: s.rested,
-      edited: p => this.plugin.edited(p),
+      edited: p => (this.editedBefore.has(p) ? this.editedBefore.get(p) ?? null : this.plugin.edited(p)),
       now: Date.now(),
     }).filter(c => !this.skipped.has(restKey(c.item)));
   }
 
   startReview(more = false): void {
-    if (!more) this.skipped.clear();
-    this.reviewer = null;
+    if (!more) { this.skipped.clear(); this.editedBefore.clear(); }
     this.list.empty();
     this.contentEl.addClass('is-reviewing');
     if (!this.plugin.settings.welcomed) { this.plugin.settings.welcomed = true; void this.plugin.saveSettings(); }
+    this.reviewer = null;
+    const items = this.plugin.index.all();
+    if (!more) for (const i of items) if (!this.editedBefore.has(i.path)) this.editedBefore.set(i.path, this.plugin.edited(i.path));
     const cards = this.queue();
     this.reviewer = new Reviewer(this.list, this.plugin, cards, again => {
       for (const c of cards.slice(0, 10)) this.skipped.add(restKey(c.item));
@@ -159,6 +163,7 @@ export class AgendaView extends ItemView {
     if (!this.reviewer) return;
     this.reviewer = null;
     this.skipped.clear();
+    this.editedBefore.clear();
     this.contentEl.removeClass('is-reviewing');
     this.render();
   }

@@ -24,6 +24,9 @@
   gap: 10px;
 }
 
+/* A long list scrolls; nothing above it gives up its height. */
+.dbl-view > * { flex-shrink: 0; }
+
 /* Head */
 
 .dbl-top {
