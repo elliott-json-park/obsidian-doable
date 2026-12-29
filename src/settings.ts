@@ -18,6 +18,12 @@ export interface Settings {
   /** Sections the reader folded away. */
   folded: string[];
   importedFromTasks: boolean;
+  /** Undated tasks put off with "someday", by note and text, and the day they come back. Never written to notes. */
+  rested: Record<string, string>;
+  /** The last day a review was finished. */
+  reviewDay: string;
+  /** The first-run invitation to review was answered (or the plugin was already in use). */
+  welcomed: boolean;
   /** The one-time star request after an update (star.ts). */
   starAsk?: StarState;
 }
@@ -36,6 +42,9 @@ export const DEFAULTS: Settings = {
   days: 7,
   folded: ['later', 'anytime', 'done'],
   importedFromTasks: false,
+  rested: {},
+  reviewDay: '',
+  welcomed: false,
 };
 
 type Key = 'target' | 'inbox' | 'heading' | 'createdDate' | 'filterTag' | 'ignore' | 'doneDate' | 'nextBelow' | 'chips' | 'weekStart' | 'days';
