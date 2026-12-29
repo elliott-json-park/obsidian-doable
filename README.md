@@ -10,7 +10,7 @@ Notes fill up with checkboxes: in meeting notes, daily notes, project pages. Dat
 
 ## The review
 
-Open the Doable panel from the ribbon. The first time, it tells you how many open tasks it found and offers the review. After that, one line above the list says how many need a decision, once a day. The command **Doable: Review the tasks that need a decision** and the icon at the top of the panel start it any time.
+Open the Doable panel from the ribbon. The first time, it tells you how many open tasks it found and offers the review. After that, one line above the list says how many need a decision, until you open the review that day (you can turn the line off in settings). The command **Doable: Review the tasks that need a decision** and the icon at the top of the panel start it any time.
 
 The review asks about, in this order:
 
@@ -142,9 +142,9 @@ Doable is a list and a review, not a project manager. There are no boards, Gantt
 
 - Where new tasks go: an inbox note or today's daily note, and an optional heading.
 - Only tasks with a tag (the Tasks global filter), and folders to ignore.
-- Chips on or off, and the first day of the week.
+- Chips on or off, the daily line inviting the review, and the first day of the week.
 
-That is all of them. The review has no settings. Completion dates, creation dates and where the next repeat goes follow your Tasks settings, copied on first run. If yours differ from the defaults, their controls are shown so you can change them back.
+That is all of them. Completion dates, creation dates and where the next repeat goes follow your Tasks settings, copied on first run. If yours differ from the defaults, their controls are shown so you can change them back.
 
 ## One-time message
 

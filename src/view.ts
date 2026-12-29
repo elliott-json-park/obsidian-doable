@@ -131,7 +131,8 @@ export class AgendaView extends ItemView {
     const s = this.plugin.settings;
     const items = this.plugin.index.all();
     const now = today();
-    const pruned = pruneRested(s.rested, items, now);
+    /* Before the index is built every task looks gone; keep the rests until then. */
+    const pruned = this.plugin.index.ready ? pruneRested(s.rested, items, now) : null;
     if (pruned) { s.rested = pruned; void this.plugin.saveSettings(); }
     return reviewQueue(items, {
       today: now,
@@ -172,7 +173,7 @@ export class AgendaView extends ItemView {
   private invite(): void {
     const s = this.plugin.settings;
     if (this.query || !this.plugin.index.ready) return;
-    if (s.welcomed && s.reviewDay === today()) return;
+    if (s.welcomed && (s.reviewDay === today() || !s.invite)) return;
     const cards = this.queue();
     if (!cards.length) return;
     const { late, forgotten } = counts(cards);

@@ -24,6 +24,8 @@ export interface Settings {
   reviewDay: string;
   /** The first-run invitation to review was answered (or the plugin was already in use). */
   welcomed: boolean;
+  /** A line above the list invites the review once a day. */
+  invite: boolean;
   /** The one-time star request after an update (star.ts). */
   starAsk?: StarState;
 }
@@ -45,6 +47,7 @@ export const DEFAULTS: Settings = {
   rested: {},
   reviewDay: '',
   welcomed: false,
+  invite: true,
 };
 
 /**
@@ -61,7 +64,7 @@ export function fromSaved(saved: Partial<Settings> | null): Settings {
   return s;
 }
 
-type Key = 'target' | 'inbox' | 'heading' | 'createdDate' | 'filterTag' | 'ignore' | 'doneDate' | 'nextBelow' | 'chips' | 'weekStart' | 'days';
+type Key = 'target' | 'inbox' | 'heading' | 'createdDate' | 'filterTag' | 'ignore' | 'doneDate' | 'nextBelow' | 'chips' | 'invite' | 'weekStart' | 'days';
 
 /* Choices the tab no longer offers: their defaults suit nearly everyone, and
    Tasks users get theirs copied on first run. Whoever has another value, set by
@@ -109,6 +112,7 @@ export class DoableSettingTab extends PluginSettingTab {
       {
         type: 'group', heading: t('settings.look'), items: [
           { name: t('settings.chips'), desc: t('settings.chipsDesc'), control: { type: 'toggle', key: 'chips', defaultValue: DEFAULTS.chips } },
+          { name: t('settings.invite'), desc: t('settings.inviteDesc'), control: { type: 'toggle', key: 'invite', defaultValue: DEFAULTS.invite } },
           { name: t('settings.week'), control: { type: 'dropdown', key: 'weekStart', options: { auto: t('settings.week.auto'), mon: t('settings.week.mon'), sun: t('settings.week.sun') }, defaultValue: DEFAULTS.weekStart } },
           { name: t('settings.days'), desc: t('settings.daysDesc'), visible: () => this.shows('days'), control: { type: 'slider', key: 'days', min: 1, max: 14, step: 1, defaultValue: DEFAULTS.days } },
         ],
@@ -206,6 +210,8 @@ export class DoableSettingTab extends PluginSettingTab {
     new Setting(el).setName(t('settings.look')).setHeading();
     new Setting(el).setName(t('settings.chips')).setDesc(t('settings.chipsDesc'))
       .addToggle(x => x.setValue(s.chips).onChange(set('chips')));
+    new Setting(el).setName(t('settings.invite')).setDesc(t('settings.inviteDesc'))
+      .addToggle(x => x.setValue(s.invite).onChange(set('invite')));
     new Setting(el).setName(t('settings.week'))
       .addDropdown(d => d
         .addOption('auto', t('settings.week.auto'))

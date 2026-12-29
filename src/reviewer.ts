@@ -252,7 +252,8 @@ export class Reviewer {
   }
 
   private finish(more: boolean): void {
-    if (this.at >= this.cards.length) this.plugin.reviewed();
+    /* Opening the review answers today's invitation, finished or not. */
+    this.plugin.reviewed();
     this.done(more);
   }
 
