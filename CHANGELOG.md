@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- A support button at the very bottom of the settings, for anyone who would like to buy me a coffee. It opens the page in your browser only when you press it. Every feature stays free, and nothing changes if you never press it.
+
 ## 1.3.0
 
 No task you wrote down gets lost.

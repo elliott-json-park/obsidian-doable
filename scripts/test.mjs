@@ -525,6 +525,22 @@ test('an update keeps every saved setting and skips the first-run invitation', (
   assert.equal(G.fromSaved({ welcomed: false }).welcomed, false);
 });
 
+test('the support button is the last setting and opens the funding page', () => {
+  const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
+  assert.equal(G.SUPPORT_URL, manifest.fundingUrl);
+  const tab = new G.DoableSettingTab(null, { settings: G.fromSaved(null) });
+  tab.plugin = { settings: G.fromSaved(null) };
+  const last = tab.getSettingDefinitions().at(-1).items.at(-1);
+  let click;
+  const button = { setButtonText() { return this; }, onClick(f) { click = f; return this; } };
+  last.render({ addButton(f) { f(button); return this; } });
+  const before = globalThis.window;
+  const opened = [];
+  globalThis.window = { open: u => opened.push(u) };
+  try { click(); } finally { globalThis.window = before; }
+  assert.deepEqual(opened, [G.SUPPORT_URL]);
+});
+
 /* ---------------------------------------------------------------- strings */
 
 test('every language has the same keys and placeholders', () => {

@@ -3,6 +3,9 @@ import { t } from './i18n';
 import type DoablePlugin from './main';
 import type { StarState } from './star';
 
+/** The same page as fundingUrl in manifest.json. Opened only when the button is pressed. */
+export const SUPPORT_URL = 'https://buymeacoffee.com/elliottpark';
+
 export interface Settings {
   target: 'inbox' | 'daily';
   inbox: string;
@@ -117,7 +120,16 @@ export class DoableSettingTab extends PluginSettingTab {
           { name: t('settings.days'), desc: t('settings.daysDesc'), visible: () => this.shows('days'), control: { type: 'slider', key: 'days', min: 1, max: 14, step: 1, defaultValue: DEFAULTS.days } },
         ],
       },
+      {
+        type: 'group', items: [
+          { name: t('settings.support'), desc: t('settings.supportDesc'), aliases: ['donate', 'sponsor', 'Buy Me a Coffee'], render: setting => { this.supportButton(setting); } },
+        ],
+      },
     ];
+  }
+
+  private supportButton(setting: Setting): void {
+    setting.addButton(b => b.setButtonText(t('settings.supportButton')).onClick(() => { window.open(SUPPORT_URL); }));
   }
 
   getControlValue(key: string): unknown {
@@ -223,5 +235,7 @@ export class DoableSettingTab extends PluginSettingTab {
       new Setting(el).setName(t('settings.days')).setDesc(t('settings.daysDesc'))
         .addSlider(x => x.setLimits(1, 14, 1).setValue(s.days).onChange(set('days')));
     }
+
+    this.supportButton(new Setting(el).setName(t('settings.support')).setDesc(t('settings.supportDesc')));
   }
 }

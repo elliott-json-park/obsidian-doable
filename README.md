@@ -158,7 +158,7 @@ Works on desktop and mobile. The interface is in English, Korean and Simplified 
 
 ## Support
 
-Doable is free, and every feature works without paying. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/elliottpark).
+Doable is free, and every feature works without paying. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/elliottpark). The same link is a button at the very bottom of the plugin's settings. It opens the page in your browser only when you press it, and nothing in the plugin changes if you do.
 
 ## Development
 
