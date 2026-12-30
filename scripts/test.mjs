@@ -23,7 +23,8 @@ const obsidianStub = {
     b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: `export const getLanguage = () => globalThis.obsidianLanguage || "en";
       const o = globalThis.obsidianClasses ??= { TFile: class {}, MarkdownView: class {}, Notice: class {} };
       export const TFile = o.TFile, MarkdownView = o.MarkdownView, Notice = o.Notice;
-      export const moment = null, normalizePath = p => p;` }));
+      export const moment = null, normalizePath = p => p;
+      export class PluginSettingTab {}; export class Setting {};` }));
   },
 };
 
@@ -420,9 +421,108 @@ test('agenda and query blocks follow the font size setting (#1)', () => {
 test('small buttons keep their own padding on tablets, where the app pads every button', () => {
   const css = readFileSync('styles.css', 'utf8');
   /* The app's rule is .is-tablet button:not(.clickable-icon); three classes beat it. */
-  for (const sel of ['.is-mobile .dbl-view .dbl-check', '.is-mobile .dbl-block .dbl-check', '.is-mobile .dbl-picker .dbl-picker-day', '.is-mobile .dbl-view .dbl-when', '.is-mobile .dbl-view .dbl-head-action', '.is-mobile .dbl-picker .dbl-picker-choice']) {
+  for (const sel of ['.is-mobile .dbl-view .dbl-check', '.is-mobile .dbl-block .dbl-check', '.is-mobile .dbl-picker .dbl-picker-day', '.is-mobile .dbl-view .dbl-when', '.is-mobile .dbl-view .dbl-head-action', '.is-mobile .dbl-picker .dbl-picker-choice', '.is-mobile .dbl-view .dbl-choice', '.is-mobile .dbl-view .dbl-review-link', '.is-mobile .dbl-view .dbl-review-cta']) {
     assert.match(css, new RegExp(sel.replace(/\./g, '\\.') + '(,[^{}]*)? \\{ padding: 0'), sel);
   }
+});
+
+/* ----------------------------------------------------------------- review */
+
+const V = await load('src/review.ts');
+const G = await load('src/settings.ts');
+const DAY = 86_400_000;
+const NOW = Date.UTC(2026, 11, 29, 12);
+const item = o => ({ ...task(o), text: `- [ ] ${o.description}`, key: o.description });
+const ctx = (o = {}) => ({ today: '2026-12-29', inbox: 'Inbox.md', rested: {}, now: NOW, edited: p => ({ 'old.md': NOW - 40 * DAY, 'week.md': NOW - 7 * DAY, 'fresh.md': NOW - DAY }[p] ?? null), ...o });
+const vault = [
+  item({ description: 'late2', due: '2026-12-20', path: 'fresh.md' }),
+  item({ description: 'late1', due: '2026-12-01', path: 'fresh.md' }),
+  item({ description: 'due today', due: '2026-12-29', path: 'old.md' }),
+  item({ description: 'future', due: '2027-01-05', path: 'old.md' }),
+  item({ description: 'slipped', scheduled: '2026-12-27', path: 'fresh.md' }),
+  item({ description: 'planned', scheduled: '2026-12-31', path: 'old.md' }),
+  item({ description: 'starts later', start: '2027-02-01', path: 'old.md' }),
+  item({ description: 'inbox', path: 'Inbox.md' }),
+  item({ description: 'old undated', path: 'old.md' }),
+  item({ description: 'week undated', path: 'week.md' }),
+  item({ description: 'fresh undated', path: 'fresh.md' }),
+  item({ description: 'doing undated', status: 'doing', path: 'old.md' }),
+  item({ description: 'done undated', status: 'done', path: 'old.md' }),
+  item({ description: 'cancelled late', status: 'cancelled', due: '2026-12-01', path: 'old.md' }),
+];
+
+test('the review says all clear only when nothing was skipped or is still waiting', () => {
+  assert.equal(V.endTitle(0, 0), 'review.clear');
+  assert.equal(V.endTitle(0, 1), 'review.pause');
+  assert.equal(V.endTitle(4, 0), 'review.pause');
+});
+
+test('the review asks about late, slipped, inbox, then forgotten tasks, in that order', () => {
+  const q = V.reviewQueue(vault, ctx());
+  assert.deepEqual(q.map(c => c.item.description), ['late1', 'late2', 'slipped', 'inbox', 'week undated', 'old undated']);
+  assert.deepEqual(q.map(c => c.why), ['late', 'late', 'slipped', 'inbox', 'forgotten', 'forgotten']);
+  assert.equal(q[4].edited, NOW - 7 * DAY);
+  assert.deepEqual(V.counts(q), { late: 3, forgotten: 3 });
+});
+
+test('fresh notes, future days, finished and started tasks are left out', () => {
+  const names = V.reviewQueue(vault, ctx()).map(c => c.item.description);
+  for (const n of ['fresh undated', 'due today', 'future', 'planned', 'starts later', 'doing undated', 'done undated', 'cancelled late']) assert.ok(!names.includes(n), n);
+});
+
+test('someday keeps an undated task out until its day, then it comes back', () => {
+  const key = V.restKey(vault[8]);
+  assert.equal(V.restUntil('2026-12-29'), '2027-01-28');
+  const resting = V.reviewQueue(vault, ctx({ rested: { [key]: '2027-01-28' } })).map(c => c.item.description);
+  assert.ok(!resting.includes('old undated'));
+  const back = V.reviewQueue(vault, ctx({ today: '2027-01-28', rested: { [key]: '2027-01-28' } })).map(c => c.item.description);
+  assert.ok(back.includes('old undated'));
+});
+
+test('rests that ran out or whose task is gone are forgotten', () => {
+  const key = V.restKey(vault[8]);
+  assert.equal(V.pruneRested({ [key]: '2027-01-28' }, vault, '2026-12-29'), null);
+  assert.deepEqual(V.pruneRested({ [key]: '2027-01-28', 'gone.md\u0000- [ ] x': '2027-01-28' }, vault, '2026-12-29'), { [key]: '2027-01-28' });
+  assert.deepEqual(V.pruneRested({ [key]: '2026-12-29' }, vault, '2026-12-29'), {});
+});
+
+test('a repeating task that fell behind skips to its first date from today', () => {
+  /* 2026-12-29 is a Tuesday; the missed Saturday was 12-26. */
+  assert.deepEqual(V.skipAhead('every week on Saturday', { start: null, scheduled: null, due: '2026-12-26' }, '2026-12-29'), { start: null, scheduled: null, due: '2027-01-02' });
+  assert.deepEqual(V.skipAhead('every day', { start: null, scheduled: '2026-12-20', due: '2026-12-21' }, '2026-12-29'), { start: null, scheduled: '2026-12-28', due: '2026-12-29' });
+  assert.deepEqual(V.skipAhead('every month on the 15th', { start: null, scheduled: null, due: '2026-10-15' }, '2026-12-29'), { start: null, scheduled: null, due: '2027-01-15' });
+  assert.equal(V.skipAhead('every week', { start: null, scheduled: null, due: null }, '2026-12-29'), null);
+  assert.equal(V.skipAhead('whenever I like', { start: null, scheduled: null, due: '2026-12-01' }, '2026-12-29'), null);
+});
+
+test('skipping ahead writes only fields the Tasks plugin reads', () => {
+  const line = '- [ ] Turn the compost 🔁 every week on Saturday 📅 2026-12-26';
+  const o = V.skipAhead('every week on Saturday', { start: null, scheduled: null, due: '2026-12-26' }, '2026-12-29');
+  assert.equal(T.editLine(line, o), '- [ ] Turn the compost 🔁 every week on Saturday 📅 2027-01-02');
+  assert.equal(T.editLine('- [ ] Old idea 📅 2026-12-01', { due: null, scheduled: null, start: null }), '- [ ] Old idea');
+});
+
+test('how long ago a note was edited reads in days, weeks, months, years', () => {
+  assert.deepEqual(V.ago(NOW - 3 * DAY, NOW), { n: 3, unit: 'day' });
+  assert.deepEqual(V.ago(NOW - 20 * DAY, NOW), { n: 2, unit: 'week' });
+  assert.deepEqual(V.ago(NOW - 75 * DAY, NOW), { n: 2, unit: 'month' });
+  assert.deepEqual(V.ago(NOW - 800 * DAY, NOW), { n: 2, unit: 'year' });
+});
+
+test('an update keeps every saved setting and skips the first-run invitation', () => {
+  const old = { target: 'daily', inbox: 'GTD/In.md', heading: 'Tasks', filterTag: '#task', ignore: ['Templates'], doneDate: false, createdDate: true, nextBelow: true, chips: false, weekStart: 'sun', days: 10, folded: ['done'], importedFromTasks: true, starAsk: { seen: '1.2.2' } };
+  const s = G.fromSaved(JSON.parse(JSON.stringify(old)));
+  for (const [k, v] of Object.entries(old)) assert.deepEqual(s[k], v, k);
+  assert.equal(s.welcomed, true);
+  assert.deepEqual(s.rested, {});
+  assert.equal(s.reviewDay, '');
+  const fresh = G.fromSaved(null);
+  assert.equal(fresh.welcomed, false);
+  fresh.rested.x = '2027-01-01';
+  fresh.folded.push('x');
+  assert.deepEqual(G.DEFAULTS.rested, {});
+  assert.ok(!G.DEFAULTS.folded.includes('x'));
+  assert.equal(G.fromSaved({ welcomed: false }).welcomed, false);
 });
 
 /* ---------------------------------------------------------------- strings */

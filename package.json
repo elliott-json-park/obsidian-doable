@@ -1,7 +1,7 @@
 {
   "name": "doable",
-  "version": "1.2.2",
-  "description": "One simple to-do list for the tasks already in your notes: overdue, today, upcoming. No queries, no boards, no setup. Reads and writes the Tasks format, repeats included.",
+  "version": "1.3.0",
+  "description": "Brings back the overdue and forgotten todos in your notes, one at a time, for a quick decision: today, later, someday, done or drop. Nothing is copied between notes. Then one simple list. Plain checkboxes or the Tasks format.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",

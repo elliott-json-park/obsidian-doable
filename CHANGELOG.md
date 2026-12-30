@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+No task you wrote down gets lost.
+
+- **The review.** Overdue tasks, planned days that passed, undated tasks in the inbox, and undated tasks in notes left alone for a few days come back one at a time, each with a decision: today, tomorrow, another day, someday, done or drop. Ten at a time, about a minute. Repeating tasks that fell behind can skip ahead to their next date without being completed. Back undoes the last decision. Every decision is an ordinary edit in the Tasks format; only "someday" for an undated task is kept in the plugin's settings, never in your notes. See "The review" in the README.
+- **A first run that shows what it found.** A fresh install says how many open tasks are in the vault and offers the review, instead of an empty Today. After that, one line above the list says how many tasks need a decision, until the review is opened that day. A setting turns the line off.
+- Start the review from the new icon at the top of the panel or the command "Review the tasks that need a decision".
+- The quick add line no longer shrinks when the list is long.
+- Nothing you have set changes.
+
 ## 1.2.2
 
 - The support link now opens a page that works. Nothing else changed.

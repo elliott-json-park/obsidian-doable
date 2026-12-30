@@ -18,6 +18,14 @@ export interface Settings {
   /** Sections the reader folded away. */
   folded: string[];
   importedFromTasks: boolean;
+  /** Undated tasks put off with "someday", by note and text, and the day they come back. Never written to notes. */
+  rested: Record<string, string>;
+  /** The last day a review was finished. */
+  reviewDay: string;
+  /** The first-run invitation to review was answered (or the plugin was already in use). */
+  welcomed: boolean;
+  /** A line above the list invites the review once a day. */
+  invite: boolean;
   /** The one-time star request after an update (star.ts). */
   starAsk?: StarState;
 }
@@ -36,9 +44,27 @@ export const DEFAULTS: Settings = {
   days: 7,
   folded: ['later', 'anytime', 'done'],
   importedFromTasks: false,
+  rested: {},
+  reviewDay: '',
+  welcomed: false,
+  invite: true,
 };
 
-type Key = 'target' | 'inbox' | 'heading' | 'createdDate' | 'filterTag' | 'ignore' | 'doneDate' | 'nextBelow' | 'chips' | 'weekStart' | 'days';
+/**
+ * Settings as saved, with defaults for anything missing. Someone updating keeps
+ * every value they had, and is not shown the first-run invitation: that is for
+ * new installs.
+ */
+export function fromSaved(saved: Partial<Settings> | null): Settings {
+  const s: Settings = { ...DEFAULTS, ...saved };
+  s.rested = { ...(saved?.rested ?? {}) };
+  s.folded = [...(saved?.folded ?? DEFAULTS.folded)];
+  s.ignore = [...(saved?.ignore ?? DEFAULTS.ignore)];
+  if (saved && saved.welcomed === undefined) s.welcomed = true;
+  return s;
+}
+
+type Key = 'target' | 'inbox' | 'heading' | 'createdDate' | 'filterTag' | 'ignore' | 'doneDate' | 'nextBelow' | 'chips' | 'invite' | 'weekStart' | 'days';
 
 /* Choices the tab no longer offers: their defaults suit nearly everyone, and
    Tasks users get theirs copied on first run. Whoever has another value, set by
@@ -86,6 +112,7 @@ export class DoableSettingTab extends PluginSettingTab {
       {
         type: 'group', heading: t('settings.look'), items: [
           { name: t('settings.chips'), desc: t('settings.chipsDesc'), control: { type: 'toggle', key: 'chips', defaultValue: DEFAULTS.chips } },
+          { name: t('settings.invite'), desc: t('settings.inviteDesc'), control: { type: 'toggle', key: 'invite', defaultValue: DEFAULTS.invite } },
           { name: t('settings.week'), control: { type: 'dropdown', key: 'weekStart', options: { auto: t('settings.week.auto'), mon: t('settings.week.mon'), sun: t('settings.week.sun') }, defaultValue: DEFAULTS.weekStart } },
           { name: t('settings.days'), desc: t('settings.daysDesc'), visible: () => this.shows('days'), control: { type: 'slider', key: 'days', min: 1, max: 14, step: 1, defaultValue: DEFAULTS.days } },
         ],
@@ -183,6 +210,8 @@ export class DoableSettingTab extends PluginSettingTab {
     new Setting(el).setName(t('settings.look')).setHeading();
     new Setting(el).setName(t('settings.chips')).setDesc(t('settings.chipsDesc'))
       .addToggle(x => x.setValue(s.chips).onChange(set('chips')));
+    new Setting(el).setName(t('settings.invite')).setDesc(t('settings.inviteDesc'))
+      .addToggle(x => x.setValue(s.invite).onChange(set('invite')));
     new Setting(el).setName(t('settings.week'))
       .addDropdown(d => d
         .addOption('auto', t('settings.week.auto'))

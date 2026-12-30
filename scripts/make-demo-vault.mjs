@@ -8,7 +8,7 @@
  * Dates are relative to the day it runs, so the agenda always has something
  * late, something today and something coming. Installs the built plugin.
  */
-import { mkdirSync, writeFileSync, copyFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, copyFileSync, existsSync, rmSync, utimesSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 
 const vault = process.argv[2] ?? '../데모_볼트';
@@ -112,6 +112,17 @@ is recurring
 sort by due
 \`\`\`
 `,
+  'Work/Meeting 2026 kickoff.md': `Kickoff with the agency.
+
+## Follow-ups
+
+- [ ] Send the agency the brand guidelines
+- [ ] Ask legal about the font licence
+- [x] Book the room for the review
+`,
+  'Projects/Reading list.md': `- [ ] Finish "The Overstory"
+- [ ] Find a good book on typography
+`,
   '할 일.md': `- [ ] 장보기 목록 정리 📅 ${day(0)}
 - [ ] 엄마께 전화하기 📅 ${day(2)}
 - [ ] 분리수거 🔁 every week on Tuesday 📅 ${day(1)}
@@ -125,6 +136,13 @@ for (const [path, body] of Object.entries(notes)) {
   const file = join(vault, path);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, body);
+}
+
+/* Notes left alone for a while, so the review has forgotten tasks to show. */
+const quiet = { 'Work/Meeting 2026 kickoff.md': 9, 'Projects/Reading list.md': 75, 'Areas/Health.md': 20, 'Areas/Home.md': 5 };
+for (const [name, days] of Object.entries(quiet)) {
+  const when = new Date(now.getTime() - days * 86_400_000);
+  utimesSync(join(vault, name), when, when);
 }
 
 const config = join(vault, '.obsidian');

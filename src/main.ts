@@ -8,7 +8,7 @@ import { TaskIndex, Item } from './index';
 import { t } from './i18n';
 import { DatePicker } from './picker';
 import { RowHost, rowMenu } from './rows';
-import { DEFAULTS, DoableSettingTab, Settings } from './settings';
+import { DEFAULTS, DoableSettingTab, fromSaved, Settings } from './settings';
 import { editLine, FieldSpan, nextPriority, parseTask, whenField, whenOf } from './task';
 import { AgendaView, VIEW_TYPE } from './view';
 import { askWhenPicked, maybeAskForStar, starChanged, starOnLoad } from './star';
@@ -25,7 +25,7 @@ export default class DoablePlugin extends Plugin {
 
   async onload(): Promise<void> {
     const saved = await this.loadData() as Partial<Settings> | null;
-    this.settings = { ...DEFAULTS, ...saved };
+    this.settings = fromSaved(saved);
     const star = starOnLoad(saved?.starAsk, !!saved, this.manifest.version);
     const starMoved = starChanged(saved?.starAsk, star);
     this.settings.starAsk = star;
@@ -39,6 +39,7 @@ export default class DoablePlugin extends Plugin {
     this.addSettingTab(new DoableSettingTab(this.app, this));
 
     this.addCommand({ id: 'open', name: t('command.open'), callback: () => { void this.openAgenda(); } });
+    this.addCommand({ id: 'review', name: t('command.review'), callback: () => { void this.openAgenda(false, true); } });
     this.addCommand({ id: 'add', name: t('command.add'), callback: () => { void this.openAgenda(true); } });
     this.addCommand({
       id: 'toggle',
@@ -143,7 +144,7 @@ export default class DoablePlugin extends Plugin {
     this.app.workspace.updateOptions();
   }
 
-  async openAgenda(focusAdd = false): Promise<void> {
+  async openAgenda(focusAdd = false, review = false): Promise<void> {
     const { workspace } = this.app;
     let leaf: WorkspaceLeaf | null = workspace.getLeavesOfType(VIEW_TYPE)[0] ?? null;
     if (!leaf) {
@@ -153,6 +154,19 @@ export default class DoablePlugin extends Plugin {
     }
     await workspace.revealLeaf(leaf);
     if (focusAdd && leaf.view instanceof AgendaView) leaf.view.focusAdd();
+    if (review && leaf.view instanceof AgendaView) leaf.view.startReview();
+  }
+
+  /** When a note was last edited, for telling forgotten tasks from fresh ones. */
+  edited(path: string): number | null {
+    const f = this.app.vault.getAbstractFileByPath(path);
+    return f instanceof TFile ? f.stat.mtime : null;
+  }
+
+  /** A review was finished today: the invitation rests until tomorrow. */
+  reviewed(): void {
+    this.settings.reviewDay = today();
+    void this.saveSettings();
   }
 
   private agenda(): AgendaView | null {

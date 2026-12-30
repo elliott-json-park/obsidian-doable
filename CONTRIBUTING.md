@@ -44,7 +44,7 @@ The source is TypeScript in `src/`. The parts most changes touch are
 `task.ts` (reading and writing one task line), `nlp.ts` (quick add in
 English, Korean and Chinese), `recur.ts` (next dates, computed the way Tasks
 computes them), `query.ts` (the everyday Tasks query language), `view.ts`
-(the agenda), `editor.ts` (the chips inside notes) and `i18n.ts`.
+(the agenda), `review.ts` and `reviewer.ts` (the review), `editor.ts` (the chips inside notes) and `i18n.ts`.
 
 ### Before you open the PR
 

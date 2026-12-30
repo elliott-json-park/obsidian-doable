@@ -1,24 +1,61 @@
 # Doable
 
-**One list for the tasks already in your notes.**
+**No task you wrote down gets lost.**
 
-Open it and see what is late, what is today and what is coming. That is the whole plugin: no views to choose between, no queries to write, nothing to set up. It reads and writes the Tasks plugin format, repeats included, so nothing in your vault has to change.
+Notes fill up with checkboxes: in meeting notes, daily notes, project pages. Dated ones fall behind and pile up as overdue; undated ones are never looked at again. Doable brings them back to you one at a time, and you decide: **today, tomorrow, another day, someday, done or drop.** About a minute a day. Each task stays in the note it was written in; nothing is copied or moved between notes.
 
-![The agenda beside a note whose dates read as chips](docs/hero.png)
+![The review beside the meeting note the task came from](docs/review.png)
 
-![Adding a task in plain words, moving everything overdue to today and undoing it, completing a task, choosing another day](docs/demo.gif)
+![Deciding about each task in turn: skipping a repeat ahead, moving one to today, completing, dropping](docs/review.gif)
+
+## The review
+
+Open the Doable panel from the ribbon. The first time, it tells you how many open tasks it found and offers the review. After that, one line above the list says how many need a decision, until you open the review that day (you can turn the line off in settings). The command **Doable: Review the tasks that need a decision** and the icon at the top of the panel start it any time.
+
+The review asks about, in this order:
+
+- **Overdue** tasks, the oldest first.
+- **Planned days that passed** (⏳ scheduled before today, not done).
+- **The inbox**: undated tasks in the note quick add writes to.
+- **Forgotten** tasks: undated tasks in notes nobody has edited for three days or more, the most recently edited note first.
+
+Ten at a time, so a sitting stays short. When you finish, **Review 10 more** takes the next ones.
+
+| Decision | Key | What is written in the note |
+|---|---|---|
+| Today | 1 | `📅` today |
+| Tomorrow | 2 | `📅` tomorrow |
+| Pick a day | 3 | `📅` the day you pick (or a repeat) |
+| Someday | 4 | Nothing for an undated task: it rests for 30 days. A dated task loses its date. |
+| Skip ahead | 4 | For a repeating task that fell behind: its dates move to the next repeat from today, without completing it |
+| Done | 5 | `[x]` and `✅`, with the next repeat added, as in Tasks |
+| Drop | 6 | `[-]` and `❌`, as in Tasks |
+
+A task planned with ⏳ and no 📅 keeps its ⏳: the decision moves that date instead.
+
+**Skip** (→) leaves a task as it is until next time. **Back** (←) undoes the last decision. Escape closes the review. Each card shows the note and heading the task came from; click it to open the note at that line.
+
+Only "someday" is remembered outside your notes, in the plugin's own settings file, because the Tasks format has no field for it.
+
+### Why not roll unfinished tasks into today's note?
+
+Rollover copies unchecked boxes from yesterday's daily note into today's. That works until it does not: duplicates, a task copied every day for a month, the same task in two places with one ticked. Doable never copies. The task stays where you wrote it, with its context, and comes back to you until you make a decision.
 
 ## Why
 
-Tasks is the most used task plugin for a reason: your tasks stay plain Markdown, in the notes they belong to. But seeing today means writing a query, adding a date means remembering an emoji, and every line ends in a row of symbols. Other task plugins answer that with more: more views, boards, statistics. Doable keeps the format and gives you one list.
+Tasks is the most used task plugin for a reason: your tasks stay plain Markdown, in the notes they belong to. But seeing today means writing a query, adding a date means remembering an emoji, and every line ends in a row of symbols. Other task plugins answer that with more views, boards and statistics. None of them helps you decide what to do with the tasks that slipped. Doable keeps the format, gives you one list, and makes sure nothing rots in it.
 
 | With the Tasks format alone | With Doable |
 |---|---|
+| Overdue tasks pile up; undated ones are forgotten | A one-minute review brings each back for a decision |
 | Write a query block to see today | Open the list: overdue, today, the next days, no date |
 | Type `📅 2026-11-05` | Type "tomorrow", "fri", "nov 20", "in 3 days" |
 | `📅 2026-11-05 🔁 every week ⏫` in the middle of your note | Small chips: "Thursday", "Every week", "High". Click one to change it |
-| Reschedule late tasks one at a time | **Move to today** brings them all, with one Undo |
 | No undo when a task is ticked in a list | Every change shows Undo for a few seconds |
+
+Plain checkboxes work too. A vault that has never seen the Tasks plugin is fine: `- [ ] Call Ana` is a task, and the review is where it gets a day.
+
+![The agenda beside a note whose dates read as chips](docs/hero.png)
 
 ## The list
 
@@ -99,13 +136,13 @@ Every change finds its line again before writing: at the line it was read from i
 
 ## What it is not
 
-Doable is a list, not a project manager. There are no boards, Gantt charts, statistics, time tracking or calendar sync, on purpose.
+Doable is a list and a review, not a project manager. There are no boards, Gantt charts, statistics, time tracking or calendar sync, on purpose.
 
 ## Settings
 
 - Where new tasks go: an inbox note or today's daily note, and an optional heading.
 - Only tasks with a tag (the Tasks global filter), and folders to ignore.
-- Chips on or off, and the first day of the week.
+- Chips on or off, the daily line inviting the review, and the first day of the week.
 
 That is all of them. Completion dates, creation dates and where the next repeat goes follow your Tasks settings, copied on first run. If yours differ from the defaults, their controls are shown so you can change them back.
 

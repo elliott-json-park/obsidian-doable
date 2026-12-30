@@ -7,9 +7,11 @@
 import { ItemView, Platform, setIcon, WorkspaceLeaf } from 'obsidian';
 import { addDays, Day, today } from './dates';
 import type { Item } from './index';
-import { t } from './i18n';
+import { plural, t } from './i18n';
 import type DoablePlugin from './main';
 import { parseQuickAdd, Parsed } from './nlp';
+import { Card, counts, pruneRested, restKey, reviewQueue, SESSION } from './review';
+import { Reviewer } from './reviewer';
 import { noteName, renderRow } from './rows';
 import { whenField, whenOf } from './task';
 import { dayHeading, dayLabel, longToday, repeatLabel, upcomingDays } from './words';
@@ -52,6 +54,11 @@ export class AgendaView extends ItemView {
   private fresh: string | null = null;
   /** Sections opened past their first rows. */
   private expanded = new Set<string>();
+  private reviewer: Reviewer | null = null;
+  /** Tasks skipped in this sitting, kept out of "review more". */
+  private skipped = new Set<string>();
+  /** When notes were last edited as a sitting began: its own edits do not make a note look fresh. */
+  private editedBefore = new Map<string, number | null>();
 
   constructor(leaf: WorkspaceLeaf, private plugin: DoablePlugin) {
     super(leaf);
@@ -69,6 +76,9 @@ export class AgendaView extends ItemView {
 
     const top = root.createDiv({ cls: 'dbl-top' });
     this.head = top.createDiv({ cls: 'dbl-title' });
+    const review = top.createEl('button', { cls: 'dbl-icon clickable-icon', attr: { 'aria-label': t('command.review') } });
+    setIcon(review, 'list-checks');
+    review.addEventListener('click', () => this.startReview());
     const find = top.createEl('button', { cls: 'dbl-icon clickable-icon', attr: { 'aria-label': t('search.placeholder') } });
     setIcon(find, 'search');
 
@@ -110,7 +120,100 @@ export class AgendaView extends ItemView {
   }
 
   focusAdd(): void {
+    this.stopReview();
     this.input.focus();
+  }
+
+  /* ------------------------------------------------------------- review */
+
+  /** What needs a decision now, leaving out what was skipped in this sitting. */
+  private queue(prune = false): Card[] {
+    const s = this.plugin.settings;
+    const items = this.plugin.index.all();
+    const now = today();
+    if (prune && this.plugin.index.ready && !s.filterTag) {
+      /* Only a whole index can tell a task is gone: not while it is read, nor with a tag filter hiding the rest. */
+      const pruned = pruneRested(s.rested, items, now);
+      if (pruned) { s.rested = pruned; void this.plugin.saveSettings(); }
+    }
+    return reviewQueue(items, {
+      today: now,
+      inbox: this.plugin.actions.targetPath(),
+      rested: s.rested,
+      edited: p => (this.editedBefore.has(p) ? this.editedBefore.get(p) ?? null : this.plugin.edited(p)),
+      now: Date.now(),
+    }).filter(c => !this.skipped.has(restKey(c.item)));
+  }
+
+  startReview(more = false): void {
+    if (!this.plugin.index.ready) {
+      /* Right after start-up: begin once every note has been read. */
+      const ref = this.plugin.index.on('update', () => {
+        if (!this.plugin.index.ready) return;
+        this.plugin.index.offref(ref);
+        this.startReview(more);
+      });
+      this.registerEvent(ref);
+      return;
+    }
+    if (!more) { this.skipped.clear(); this.editedBefore.clear(); }
+    this.list.empty();
+    this.contentEl.addClass('is-reviewing');
+    if (!this.plugin.settings.welcomed) { this.plugin.settings.welcomed = true; void this.plugin.saveSettings(); }
+    this.reviewer = null;
+    const items = this.plugin.index.all();
+    if (!more) for (const i of items) if (!this.editedBefore.has(i.path)) this.editedBefore.set(i.path, this.plugin.edited(i.path));
+    const cards = this.queue(true);
+    this.reviewer = new Reviewer(this.list, this.plugin, cards, again => {
+      for (const c of cards.slice(0, SESSION)) this.skipped.add(restKey(c.item));
+      if (again) { this.startReview(true); return; }
+      this.stopReview();
+    });
+    this.reviewer.focus();
+  }
+
+  private stopReview(): void {
+    if (!this.reviewer) return;
+    this.reviewer = null;
+    this.skipped.clear();
+    this.editedBefore.clear();
+    this.contentEl.removeClass('is-reviewing');
+    this.render();
+  }
+
+  /** The first-run welcome, or a quiet line inviting today's review. */
+  private invite(): void {
+    const s = this.plugin.settings;
+    if (this.query || !this.plugin.index.ready) return;
+    if (s.welcomed && (s.reviewDay === today() || !s.invite)) return;
+    const cards = this.queue();
+    if (!cards.length) return;
+    const { late, forgotten } = counts(cards);
+    if (!s.welcomed) {
+      const open = this.plugin.index.all().filter(i => i.status === 'todo' || i.status === 'doing');
+      const notes = new Set(open.map(i => i.path)).size;
+      const w = this.list.createDiv({ cls: 'dbl-welcome' });
+      setIcon(w.createDiv({ cls: 'dbl-welcome-icon' }), 'list-checks');
+      w.createDiv({ cls: 'dbl-welcome-title', text: t('review.welcome.title', { n: open.length, notes }) });
+      w.createDiv({ cls: 'dbl-welcome-body', text: t('review.welcome.body') });
+      const row = w.createDiv({ cls: 'dbl-welcome-actions' });
+      const go = row.createEl('button', { cls: 'mod-cta dbl-review-cta', text: t('review.welcome.start') });
+      go.addEventListener('click', () => this.startReview());
+      const later = row.createEl('button', { cls: 'dbl-review-link', text: t('review.welcome.later') });
+      later.addEventListener('click', () => { s.welcomed = true; s.reviewDay = today(); void this.plugin.saveSettings(); this.render(); });
+      return;
+    }
+    const b = this.list.createEl('button', { cls: 'dbl-invite' });
+    setIcon(b.createSpan({ cls: 'dbl-invite-icon' }), 'list-checks');
+    const words = b.createSpan({ cls: 'dbl-invite-words' });
+    words.createSpan({ cls: 'dbl-invite-title', text: plural('review.invite', cards.length) });
+    const bits: string[] = [];
+    if (late) bits.push(t('review.late', { n: late }));
+    if (forgotten) bits.push(t('review.forgotten', { n: forgotten }));
+    bits.push(t('review.minute'));
+    words.createSpan({ cls: 'dbl-invite-detail', text: bits.join(' · ') });
+    b.createSpan({ cls: 'dbl-invite-go', text: t('review.start') });
+    b.addEventListener('click', () => this.startReview());
   }
 
   /** Lets a completed row finish its animation before the list moves. */
@@ -206,6 +309,7 @@ export class AgendaView extends ItemView {
   /* -------------------------------------------------------------- render */
 
   render(): void {
+    if (this.reviewer) { this.head.setText(longToday()); return; }
     const items = this.plugin.index.all().filter(i => this.matches(i));
     const sections = this.sections(items);
     this.head.setText(longToday());
@@ -216,8 +320,9 @@ export class AgendaView extends ItemView {
     const focusKey = (document.activeElement as HTMLElement | null)?.closest?.('.dbl-row') ? (document.activeElement as HTMLElement).closest<HTMLElement>('.dbl-row')?.dataset.key : undefined;
     this.list.empty();
 
+    this.invite();
     const nothing = sections.every(s => s.items.length === 0);
-    if (nothing) {
+    if (nothing && !this.list.querySelector('.dbl-welcome')) {
       const e = this.list.createDiv({ cls: 'dbl-empty' });
       setIcon(e.createDiv({ cls: 'dbl-empty-icon' }), 'circle-check-big');
       e.createDiv({ cls: 'dbl-empty-title', text: this.query ? t('empty.filtered') : t('empty.title') });
