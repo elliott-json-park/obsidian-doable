@@ -10,7 +10,7 @@ import type { Item } from './index';
 import { locale, t, StringKey } from './i18n';
 import type DoablePlugin from './main';
 import { DatePicker } from './picker';
-import { ago, Card, restKey, restUntil, skipAhead, SESSION } from './review';
+import { ago, Card, endTitle, restKey, restUntil, skipAhead, SESSION } from './review';
 import { noteName, renderText } from './rows';
 import { whenField, whenOf } from './task';
 import { dayLabel } from './words';
@@ -119,7 +119,9 @@ export class Reviewer {
     const r = this.root;
     const end = r.createDiv({ cls: 'dbl-review-end' });
     setIcon(end.createDiv({ cls: 'dbl-review-end-icon' }), 'circle-check-big');
-    end.createDiv({ cls: 'dbl-review-end-title', text: t('review.clear') });
+    const left = this.queue.length - this.cards.length;
+    const skipped = this.steps.filter(s => !s.tally).length;
+    end.createDiv({ cls: 'dbl-review-end-title', text: t(endTitle(left, skipped)) });
     const tally = new Map<Tally, number>();
     for (const s of this.steps) if (s.tally) tally.set(s.tally, (tally.get(s.tally) ?? 0) + 1);
     const parts: string[] = [];
@@ -127,14 +129,18 @@ export class Reviewer {
       const n = tally.get(k);
       if (n) parts.push(t(`review.tally.${k}` as StringKey, { n }));
     }
+    if (parts.length && skipped) parts.push(t('review.tally.skipped', { n: skipped }));
     end.createDiv({ cls: 'dbl-review-end-body', text: parts.length ? parts.join(' · ') : this.cards.length ? t('review.nothing') : t('review.empty') });
-    const left = this.queue.length - this.cards.length;
     const actions = end.createDiv({ cls: 'dbl-review-end-actions' });
     const list = actions.createEl('button', { cls: 'mod-cta dbl-review-cta', text: t('review.toList') });
     list.addEventListener('click', () => this.finish(false));
     if (left > 0) {
       const more = actions.createEl('button', { cls: 'dbl-review-link', text: t('review.more', { n: Math.min(left, SESSION) }) });
       more.addEventListener('click', () => this.finish(true));
+    }
+    if (this.steps.length) {
+      const back = end.createEl('button', { cls: 'dbl-review-link', text: t('review.back') });
+      back.addEventListener('click', () => { void this.back(); });
     }
     window.setTimeout(() => list.focus(), 0);
   }
@@ -300,9 +306,9 @@ export class Reviewer {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if ((e.target as HTMLElement).closest('input, textarea')) return;
     if (e.key === 'Escape') { e.preventDefault(); this.finish(false); return; }
+    if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); void this.back(); return; }
     if (this.at >= this.cards.length) return;
     if (e.key === 'ArrowRight') { e.preventDefault(); void this.skip(); return; }
-    if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); void this.back(); return; }
     if (e.key === 'o' || (e.key === 'Enter' && (e.target as HTMLElement) === this.root)) { e.preventDefault(); this.plugin.open(this.current(this.cards[this.at])); return; }
     if (!/^[1-6]$/.test(e.key)) return;
     const b = this.root.querySelector<HTMLElement>(`.dbl-choice[data-key="${e.key}"]`);

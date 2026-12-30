@@ -451,6 +451,12 @@ const vault = [
   item({ description: 'cancelled late', status: 'cancelled', due: '2026-12-01', path: 'old.md' }),
 ];
 
+test('the review says all clear only when nothing was skipped or is still waiting', () => {
+  assert.equal(V.endTitle(0, 0), 'review.clear');
+  assert.equal(V.endTitle(0, 1), 'review.pause');
+  assert.equal(V.endTitle(4, 0), 'review.pause');
+});
+
 test('the review asks about late, slipped, inbox, then forgotten tasks, in that order', () => {
   const q = V.reviewQueue(vault, ctx());
   assert.deepEqual(q.map(c => c.item.description), ['late1', 'late2', 'slipped', 'inbox', 'week undated', 'old undated']);

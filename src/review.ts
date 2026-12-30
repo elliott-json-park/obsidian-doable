@@ -154,3 +154,8 @@ export function behind(item: Item, today: Day): number {
   const d = item.due ?? item.scheduled;
   return d ? diffDays(d, today) : 0;
 }
+
+/** The end screen says all clear only when nothing was skipped and nothing is still waiting. */
+export function endTitle(left: number, skipped: number): 'review.clear' | 'review.pause' {
+  return left > 0 || skipped > 0 ? 'review.pause' : 'review.clear';
+}
