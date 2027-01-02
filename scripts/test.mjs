@@ -22,6 +22,7 @@ const obsidianStub = {
     b.onResolve({ filter: /^obsidian$/ }, () => ({ path: 'obsidian', namespace: 'stub' }));
     b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: `export const getLanguage = () => globalThis.obsidianLanguage || "en";
       const o = globalThis.obsidianClasses ??= { TFile: class {}, MarkdownView: class {}, Notice: class {} };
+      export class Modal {}; export const setIcon = () => {};
       export const TFile = o.TFile, MarkdownView = o.MarkdownView, Notice = o.Notice;
       export const moment = null, normalizePath = p => p;
       export class PluginSettingTab {}; export class Setting {};` }));
@@ -45,6 +46,7 @@ const R = await load('src/recur.ts');
 const N = await load('src/nlp.ts');
 const Q = await load('src/query.ts');
 const L = await load('src/i18n.ts');
+const STAR = await load('src/star.ts');
 
 /* ------------------------------------------------------------------ dates */
 
@@ -542,6 +544,18 @@ test('the support button is the last setting and opens the funding page', () => 
 });
 
 /* ---------------------------------------------------------------- strings */
+
+test('the star and coffee window comes once per new version', () => {
+  const first = STAR.starOnLoad(undefined, false, '1.0.0');
+  assert.ok(!first.pending, 'a fresh install is never asked');
+  const next = STAR.starOnLoad(first, true, '1.1.0');
+  assert.equal(next.pending, true);
+  const shown = { ...next, pending: false, asked: true };
+  assert.ok(!STAR.starOnLoad(shown, true, '1.1.0').pending, 'once per version');
+  assert.equal(STAR.starOnLoad(shown, true, '1.2.0').pending, true, 'again after the next update');
+  assert.equal(STAR.starOnLoad({ seen: '1.0.0', asked: true, round: 2, starred: true }, true, '1.1.0').pending, true, 'people who saw the old window too');
+  assert.equal(STAR.starChanged(shown, { ...shown, starred: true }), true);
+});
 
 test('every language has the same keys and placeholders', () => {
   const en = Object.keys(L.STRINGS.en).sort();
