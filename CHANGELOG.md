@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+- **The window after an update now has a coffee button.** It asks for a GitHub star or a coffee, and appears once per new version instead of only once. It still never appears on a fresh install or at start-up, and its buttons open a page only when you press them.
+
 ## 1.3.1
 
 - A support button at the very bottom of the settings, for anyone who would like to buy me a coffee. It opens the page in your browser only when you press it. Every feature stays free, and nothing changes if you never press it.

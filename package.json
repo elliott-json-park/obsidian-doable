@@ -1,6 +1,6 @@
 {
   "name": "doable",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Brings back the overdue and forgotten todos in your notes, one at a time, for a quick decision: today, later, someday, done or drop. Nothing is copied between notes. Then one simple list. Plain checkboxes or the Tasks format.",
   "main": "main.js",
   "scripts": {
